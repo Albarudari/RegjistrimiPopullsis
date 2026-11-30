@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Titulli i faqes se kyçjes -->
+<h2>This is the Login page</h2>
+
+<!-- Forma per kyçje -->
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+
+    <button type="submit">Login</button>
+</form>
+{% endblock %}
