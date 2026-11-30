@@ -7,10 +7,101 @@
 <style>
     .map-wrapper { padding: 40px 50px; }
 
-    /* Kutia e kerkimit mbi harte */
+    /* Kerkimi - ngjyrat e projektit */
     .search-box {
-        margin-bottom: 15px;
-        max-width: 500px;
+        display: flex;
+        gap: 10px;
+        max-width: 600px;
+        margin-bottom: 8px;
+    }
+
+    /* Fusha + lista e sugjerimeve */
+    .search-field {
+        position: relative;
+        flex: 1;
+    }
+
+    .search-field input {
+        width: 100%;
+        padding: 12px 16px;
+        font-family: Arial, sans-serif;
+        font-size: 15px;
+        color: #10232a;
+        background-color: #ffffff;
+        border: 2px solid #10232a;
+        border-radius: 6px;
+        outline: none;
+    }
+
+    .search-field input:focus {
+        border-color: #b58863;
+    }
+
+    .search-box button {
+        padding: 12px 25px;
+        font-size: 15px;
+        font-weight: bold;
+        color: #d3c3b9;
+        background-color: #10232a;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    .search-box button:hover {
+        background-color: #b58863;
+        color: #10232a;
+    }
+
+    /* Lista e sugjerimeve */
+    .suggestions {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        z-index: 1000;
+        list-style: none;
+        background-color: #ffffff;
+        border: 2px solid #10232a;
+        border-radius: 6px;
+        box-shadow: 0 3px 10px rgba(16, 35, 42, 0.2);
+        overflow: hidden;
+    }
+
+    .suggestions:empty {
+        display: none;
+    }
+
+    .suggestions li {
+        padding: 10px 16px;
+        font-size: 14px;
+        color: #10232a;
+        cursor: pointer;
+        border-bottom: 1px solid #d3c3b9;
+    }
+
+    .suggestions li:last-child {
+        border-bottom: none;
+    }
+
+    .suggestions li:hover,
+    .suggestions li.active {
+        background-color: #10232a;
+        color: #d3c3b9;
+    }
+
+    .suggestions li small {
+        display: block;
+        color: #a79e9c;
+        font-size: 12px;
+    }
+
+    .search-message {
+        min-height: 20px;
+        margin-bottom: 10px;
+        font-size: 14px;
+        color: #10232a;
     }
 
     .map-container {
@@ -33,7 +124,14 @@
 {% block content %}
 <div class="map-wrapper">
     <!-- Kerkimi i adreses / lokacionit -->
-    <div id="search-box" class="search-box"></div>
+    <form id="search-form" class="search-box">
+        <div class="search-field">
+            <input id="search-input" type="text" placeholder="Search address or place in Kosovo..." autocomplete="off">
+            <ul id="search-suggestions" class="suggestions"></ul>
+        </div>
+        <button type="submit">Search</button>
+    </form>
+    <p id="search-message" class="search-message"></p>
 
     <!-- Harta -->
     <div id="map" class="map-container"></div>
@@ -43,6 +141,6 @@
 {% block scripts %}
 <script src="{% static 'js/regjistrimi_map.js' %}"></script>
 <script async
-    src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initMap&loading=async&libraries=places">
+    src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&callback=initMap&loading=async">
 </script>
 {% endblock %}
