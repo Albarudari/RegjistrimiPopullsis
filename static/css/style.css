@@ -112,3 +112,63 @@ body {
         font-size: 18px;
     }
 }
+/* Page content */
+main {
+    padding: 40px 50px;
+}
+
+.page-title {
+    color: #10232a;
+    font-size: 26px;
+    margin-bottom: 20px;
+}
+
+/* Map (Registration page) */
+.map-container {
+    width: 100%;
+    height: 600px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 3px solid #10232a;
+    box-shadow: 0 3px 10px rgba(16, 35, 42, 0.2);
+}
+
+@media (max-width: 768px) {
+    main {
+        padding: 20px;
+    }
+
+    .map-container {
+        height: 450px;
+    }
+}
+/* Page content */
+main {
+    padding: 40px 50px;
+}
+
+.page-title {
+    color: #10232a;
+    font-size: 26px;
+    margin-bottom: 20px;
+}
+
+/* Map (Registration page) */
+.map-container {
+    width: 100%;
+    height: 600px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 3px solid #10232a;
+    box-shadow: 0 3px 10px rgba(16, 35, 42, 0.2);
+}
+
+@media (max-width: 768px) {
+    main {
+        padding: 20px;
+    }
+
+    .map-container {
+        height: 450px;
+    }
+}

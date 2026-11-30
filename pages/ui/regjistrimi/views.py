@@ -1,9 +1,9 @@
+from django.conf import settings
 from django.shortcuts import render
-from pages.login.roles import ENUMERATOR, role_required
 
 
-# Lejon qasjen vetem per ENUMERATOR
-@role_required(ENUMERATOR)
+# Faqja Registration - me harten Google
 def home(request):
-    # Hap faqen kryesore te regjistrimit
-    return render(request, "regjistrimi/home.html")
+    return render(request, "regjistrimi/home.html", {
+        "google_maps_api_key": settings.GOOGLE_MAPS_API_KEY,
+    })

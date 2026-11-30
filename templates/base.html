@@ -1,4 +1,3 @@
-
 {% load static %}
 
 <!DOCTYPE html>
@@ -6,12 +5,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Population Registry</title>
+    <title>{% block title %}Population Registry{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
+
+    <!-- Extra CSS for a single page (for example MapLibre) -->
+    {% block extra_head %}{% endblock %}
 </head>
 <body>
 
     {% include 'navbar.html' %}
+
+    <main>
+        <!-- The content of each page goes here -->
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Extra JavaScript for a single page (for example the map) -->
+    {% block scripts %}{% endblock %}
 
 </body>
 </html>

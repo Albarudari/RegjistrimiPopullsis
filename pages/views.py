@@ -1,6 +1,6 @@
 from django.shortcuts import render
 
-# Create your views here.
 
+# Faqja kryesore (Home) - pa harte
 def home(request):
-    return render(request, 'base.html')
+    return render(request, "home.html")
