@@ -1,166 +1,154 @@
-// Kufijte e Kosoves
-const KOSOVO = { north: 43.27, south: 41.85, east: 21.80, west: 20.00 };
+// Qendra e Prishtines
+const PRISHTINA = { lat: 42.6629, lng: 21.1655 };
+
+// Llojet e rezultateve qe jane adrese e sakte (me numer / ndertese)
+const EXACT_TYPES = ["street_address", "premise", "subpremise"];
 
 async function initMap() {
-    // Harta satelitore (Google), e qendruar ne Prishtine
-    const map = new google.maps.Map(document.getElementById("map"), {
-        center: { lat: 42.6629, lng: 21.1655 },
+    const { Map, InfoWindow } = await google.maps.importLibrary("maps");
+    const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
+    const { PlaceAutocompleteElement } = await google.maps.importLibrary("places");
+
+    // --- Harta satelitore (si me pare) ---
+    const map = new Map(document.getElementById("map"), {
+        center: PRISHTINA,
         zoom: 17,
         mapTypeId: "satellite",
         tilt: 0,
         gestureHandling: "greedy",
         isFractionalZoomEnabled: true,
-        streetViewControl: false
+        streetViewControl: false,
+        mapId: "DEMO_MAP_ID"            // nevojitet per pinin e ri (AdvancedMarker)
     });
 
-    const form = document.getElementById("search-form");
-    const input = document.getElementById("search-input");
-    const list = document.getElementById("search-suggestions");
     const message = document.getElementById("search-message");
+    const coordinates = document.getElementById("coordinates");
+    const infoWindow = new InfoWindow();
 
-    let suggestions = [];   // rezultatet aktuale
-    let activeIndex = -1;   // sugjerimi i zgjedhur me shigjeta
-    let timer = null;       // pret derisa perdoruesi te ndalet se shkruari
+    let marker = null;          // nje pin i vetem
+    let currentAddress = "";    // adresa qe shfaqet kur klikohet pini
 
-    // --- Merr sugjerimet nga Photon (OpenStreetMap, falas) ---
-    async function fetchSuggestions(text) {
-        const url = "https://photon.komoot.io/api/?limit=5&lang=en"
-                  + "&bbox=" + [KOSOVO.west, KOSOVO.south, KOSOVO.east, KOSOVO.north].join(",")
-                  + "&q=" + encodeURIComponent(text);
-
-        const response = await fetch(url);
-        const data = await response.json();
-        return data.features;
+    // --- Mesazhet ---
+    function showMessage(text, isError = false) {
+        message.textContent = text;
+        message.classList.toggle("error", isError);
     }
 
-    // Teksti qe shfaqet per secilin sugjerim
-    function labelOf(feature) {
-        const p = feature.properties;
-        const street = [p.street, p.housenumber].filter(Boolean).join(" ");
-        const title = p.name || street || p.city || "Unknown place";
-        const details = [p.name ? street : "", p.city || p.county, p.country]
-            .filter(Boolean).join(", ");
-        return { title, details };
+    // --- Shfaq latitude / longitude ---
+    function showCoordinates(position) {
+        const lat = typeof position.lat === "function" ? position.lat() : position.lat;
+        const lng = typeof position.lng === "function" ? position.lng() : position.lng;
+        coordinates.textContent = `Latitude: ${lat.toFixed(6)}, Longitude: ${lng.toFixed(6)}`;
     }
 
-    // --- Shfaq listen e sugjerimeve ---
-    function showSuggestions(features) {
-        suggestions = features;
-        activeIndex = -1;
-        list.innerHTML = "";
+    // --- Vendos ose zhvendos pinin ---
+    function placeMarker(position, address) {
+        currentAddress = address;
 
-        features.forEach((feature, index) => {
-            const { title, details } = labelOf(feature);
-            const li = document.createElement("li");
-            li.textContent = title;
-
-            if (details) {
-                const small = document.createElement("small");
-                small.textContent = details;
-                li.appendChild(small);
-            }
-
-            li.addEventListener("mousedown", (e) => {
-                e.preventDefault();          // mos e humb fokusin para klikimit
-                selectPlace(index);
+        if (!marker) {
+            // Krijohet vetem heren e pare
+            marker = new AdvancedMarkerElement({
+                map,
+                position,
+                title: address,
+                gmpDraggable: true          // perdoruesi mund ta levize
             });
-            list.appendChild(li);
-        });
-    }
 
-    function clearSuggestions() {
-        list.innerHTML = "";
-        suggestions = [];
-        activeIndex = -1;
-    }
+            // Klik ne pin: shfaq adresen
+            marker.addListener("click", () => {
+                const content = document.createElement("div");
+                content.textContent = currentAddress;
+                content.style.color = "#10232a";
+                infoWindow.setContent(content);
+                infoWindow.open({ map, anchor: marker });
+            });
 
-    // --- Leviz harten te vendi i zgjedhur ---
-    function selectPlace(index) {
-        const feature = suggestions[index];
-        if (!feature) return;
-
-        const { title, details } = labelOf(feature);
-        input.value = title;
-        message.textContent = [title, details].filter(Boolean).join(", ");
-
-        const extent = feature.properties.extent;   // [perendim, veri, lindje, jug]
-        if (extent) {
-            map.fitBounds({ west: extent[0], north: extent[1], east: extent[2], south: extent[3] });
-            if (map.getZoom() > 19) map.setZoom(19);
+            // Pini u levize me dore
+            marker.addListener("dragend", () => {
+                infoWindow.close();
+                showCoordinates(marker.position);
+                if (!currentAddress.endsWith("(pin moved manually)")) {
+                    currentAddress += " (pin moved manually)";
+                }
+                showMessage("Pin moved manually. Coordinates updated.");
+            });
         } else {
-            const [lng, lat] = feature.geometry.coordinates;
-            map.setCenter({ lat, lng });
-            map.setZoom(19);
+            // Kerkim i ri: zhvendos pinin ekzistues
+            marker.position = position;
+            marker.title = address;
         }
 
-        clearSuggestions();
+        infoWindow.close();
+        showCoordinates(position);
     }
 
-    // --- Gjate shkrimit: kerko pas 300 ms pauze ---
-    input.addEventListener("input", () => {
-        clearTimeout(timer);
-        const text = input.value.trim();
+    // --- Kerkimi (Google Places Autocomplete, versioni i ri) ---
+    const autocomplete = new PlaceAutocompleteElement({
+        locationBias: { center: PRISHTINA, radius: 15000 }   // perparesi per Prishtinen
+    });
+    autocomplete.placeholder = "Search address, e.g. 188 Isa Kastrati, Prishtina";
+    document.getElementById("search-box").appendChild(autocomplete);
 
-        if (text.length < 3) {               // te pakten 3 shkronja
-            clearSuggestions();
+    // Kur zgjidhet nje adrese nga sugjerimet
+    async function handlePlace(place) {
+        showMessage("Loading location...");
+
+        try {
+            await place.fetchFields({
+                fields: ["displayName", "formattedAddress", "location", "viewport", "types"]
+            });
+        } catch (error) {
+            console.error("Place details error:", error);
+            showMessage("Google could not load this address. Please try another one.", true);
             return;
         }
 
-        timer = setTimeout(async () => {
-            try {
-                const features = await fetchSuggestions(text);
-                showSuggestions(features);
-                message.textContent = features.length ? "" : "No results in Kosovo.";
-            } catch (error) {
-                console.error("Search error:", error);
-            }
-        }, 300);
-    });
-
-    // --- Shigjetat lart/poshte dhe Escape ---
-    input.addEventListener("keydown", (e) => {
-        const items = list.querySelectorAll("li");
-        if (!items.length) return;
-
-        if (e.key === "ArrowDown") {
-            e.preventDefault();
-            activeIndex = (activeIndex + 1) % items.length;
-        } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            activeIndex = (activeIndex - 1 + items.length) % items.length;
-        } else if (e.key === "Escape") {
-            clearSuggestions();
+        // Pa koordinata nga Google = nuk u gjet (nuk shpikim koordinata)
+        if (!place.location) {
+            showMessage("Address not found by Google. Please try another address.", true);
             return;
+        }
+
+        const address = place.formattedAddress || place.displayName || "Selected location";
+        const isExact = (place.types || []).some(type => EXACT_TYPES.includes(type));
+
+        if (isExact) {
+            // Adresa e sakte: afer, qe prona te shihet qarte
+            map.setCenter(place.location);
+            map.setZoom(20);
+            showMessage("Found: " + address);
         } else {
-            return;
-        }
-
-        items.forEach((li, i) => li.classList.toggle("active", i === activeIndex));
-    });
-
-    // --- Enter ose butoni Search ---
-    form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-
-        // Nese nuk ka sugjerime ende, kerko tani
-        if (!suggestions.length && input.value.trim()) {
-            try {
-                showSuggestions(await fetchSuggestions(input.value.trim()));
-            } catch (error) {
-                console.error("Search error:", error);
+            // Vetem rruga / lagjja / qyteti: Google nuk e ka numrin e sakte
+            if (place.viewport) {
+                map.fitBounds(place.viewport);
+            } else {
+                map.setCenter(place.location);
+                map.setZoom(18);
             }
+            showMessage("Google found only an approximate location: " + address +
+                        ". Drag the pin to the exact building.");
         }
 
-        if (!suggestions.length) {
-            message.textContent = "Location not found in Kosovo. Try a street, neighbourhood or city.";
-            return;
-        }
+        placeMarker(place.location, address);
+    }
 
-        selectPlace(activeIndex >= 0 ? activeIndex : 0);   // i zgjedhuri, ose i pari
+    // Versioni aktual i Google Maps
+    autocomplete.addEventListener("gmp-select", ({ placePrediction }) => {
+        handlePlace(placePrediction.toPlace());
     });
 
-    // Fsheh listen kur klikon jashte
-    input.addEventListener("blur", () => setTimeout(clearSuggestions, 150));
+    // Versioni me i vjeter (rezerve)
+    autocomplete.addEventListener("gmp-placeselect", ({ place }) => {
+        handlePlace(place);
+    });
+
+    // Gabim nga Google (p.sh. API jo aktive ose pa billing)
+    const onError = (event) => {
+        console.error("Places error:", event);
+        showMessage("Address search is not available. Check that Places API (New) is enabled for your API key.", true);
+    };
+    autocomplete.addEventListener("gmp-error", onError);
+    autocomplete.addEventListener("gmp-requesterror", onError);
 }
 
 window.initMap = initMap;
