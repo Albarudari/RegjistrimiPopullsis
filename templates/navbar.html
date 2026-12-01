@@ -19,6 +19,14 @@
         <li><a href="#">About</a></li>
     </ul>
 
-    <a href="#" class="login-btn">Login</a>
+    {% if user.is_authenticated %}
+        <!-- logout duhet me kon forme (POST), jo link -->
+        <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="login-btn">Logout</button>
+        </form>
+    {% else %}
+        <a href="{% url 'login' %}" class="login-btn">Login</a>
+    {% endif %}
 
 </nav>

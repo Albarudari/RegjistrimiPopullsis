@@ -172,3 +172,726 @@ main {
         height: 450px;
     }
 }
+
+
+
+
+
+
+
+/* login edhe sign up */
+.auth-page {
+    display: flex;
+    justify-content: center;
+    padding: 60px 20px;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 420px;
+    background-color: #ffffff;
+    border-radius: 10px;
+    padding: 35px;
+    box-shadow: 0 3px 10px rgba(16, 35, 42, 0.2);
+}
+
+.auth-card h2 {
+    color: #10232a;
+    margin-bottom: 20px;
+}
+
+.auth-card p {
+    margin-bottom: 14px;
+    color: #10232a;
+    font-size: 14px;
+}
+
+.auth-card label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.auth-card input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2px solid #10232a;
+    border-radius: 6px;
+    font-size: 15px;
+    outline: none;
+}
+
+.auth-card input:focus {
+    border-color: #b58863;
+}
+
+.auth-card .helptext,
+.auth-card ul {
+    display: block;
+    font-size: 12px;
+    color: #a79e9c;
+    margin-top: 4px;
+    padding-left: 16px;
+}
+
+.auth-card .errorlist {
+    color: #a33a2a;
+    font-weight: bold;
+}
+
+.auth-btn {
+    width: 100%;
+    padding: 12px;
+    margin-top: 5px;
+    background-color: #10232a;
+    color: #d3c3b9;
+    border: none;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.auth-btn:hover {
+    background-color: #b58863;
+    color: #10232a;
+}
+
+.auth-switch a {
+    color: #b58863;
+    font-weight: bold;
+}
+
+/* logout e ka te njejtin stil si butoni login */
+button.login-btn {
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+
+/* faqja e sign up */
+.signup-page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 50px 30px;
+    color: #161616;
+}
+
+.signup-page h1 {
+    color: #10232A;
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+
+.signup-intro {
+    color: #3D4D55;
+    margin-bottom: 30px;
+}
+
+/* dy kolona ne desktop */
+.signup-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px 50px;
+}
+
+.signup-section h2 {
+    color: #3D4D55;
+    font-size: 16px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding-bottom: 8px;
+    margin-bottom: 18px;
+    border-bottom: 2px solid #A79E9C;
+}
+
+.signup-page .field {
+    margin-bottom: 18px;
+}
+
+.signup-page label {
+    display: block;
+    color: #10232A;
+    font-weight: bold;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+
+.signup-page input[type="text"],
+.signup-page input[type="email"],
+.signup-page input[type="password"],
+.signup-page select {
+    width: 100%;
+    padding: 11px 14px;
+    font-size: 15px;
+    color: #161616;
+    background-color: #ffffff;
+    border: 2px solid #A79E9C;
+    border-radius: 6px;
+    outline: none;
+}
+
+.signup-page input:focus,
+.signup-page select:focus {
+    border-color: #B58863;
+}
+
+/* Po / Jo ne nje rresht */
+.inline-question {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.inline-question .question {
+    color: #10232A;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.signup-page .tick-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-weight: normal;
+    cursor: pointer;
+}
+
+.signup-page input[type="radio"],
+.signup-page input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #B58863;
+    cursor: pointer;
+}
+
+/* deklarata, tiku ne te majte */
+.declaration-box {
+    margin-top: 10px;
+    padding-top: 20px;
+    border-top: 2px solid #A79E9C;
+}
+
+.signup-page .declaration {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-weight: normal;
+    color: #3D4D55;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.signup-page .declaration input {
+    flex-shrink: 0;
+    margin-top: 3px;
+}
+
+/* gabimet, veq mas submit-it */
+.signup-page .errorlist {
+    list-style: none;
+    margin-top: 6px;
+    color: #C0392B;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.signup-actions {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+    margin-top: 25px;
+    color: #3D4D55;
+}
+
+.signup-actions a {
+    color: #B58863;
+    font-weight: bold;
+}
+
+.signup-btn {
+    padding: 13px 35px;
+    background-color: #10232A;
+    color: #D3C3B9;
+    border: none;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.signup-btn:hover {
+    background-color: #B58863;
+    color: #10232A;
+}
+
+/* telefon: nje kolone */
+@media (max-width: 768px) {
+    .signup-page {
+        padding: 30px 20px;
+
+    }
+
+    .signup-grid {
+
+        grid-template-columns: 1fr;
+    }
+
+    .signup-actions {
+        flex-direction: column;
+
+
+        align-items: flex-start;
+        gap: 12px;
+    }
+}
+
+
+/* elementet e fshehura */
+[hidden] {
+    display: none !important;
+}
+
+/* faqja e sign up / login */
+.wizard-page {
+    display: flex;
+    justify-content: center;
+    padding: 50px 20px;
+    color: #161616;
+}
+
+/* karta: forma majtas, hapat djathtas, footer poshte */
+.wizard-card {
+    width: 100%;
+    max-width: 1100px;
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    background-color: #ffffff;
+    border: 1px solid #A79E9C;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 6px 20px rgba(16, 35, 42, 0.12);
+}
+
+.wizard-main {
+    padding: 40px 55px;
+}
+
+.wizard-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.wizard-back {
+    background: none;
+    border: none;
+    color: #10232A;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.wizard-count {
+    color: #3D4D55;
+    font-size: 14px;
+}
+
+.wizard-count strong {
+    color: #10232A;
+}
+
+.wizard-step h1,
+.login-card h1 {
+    color: #10232A;
+    font-size: 26px;
+    margin-bottom: 6px;
+}
+
+.wizard-intro {
+    color: #3D4D55;
+    margin-bottom: 25px;
+}
+
+/* fushat */
+.wizard-card .field,
+.login-card .field {
+    margin-bottom: 18px;
+}
+
+.field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+.wizard-card label,
+.login-card label {
+    display: block;
+    color: #3D4D55;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+
+.wizard-card input[type="text"],
+.wizard-card input[type="email"],
+.wizard-card input[type="password"],
+.wizard-card input[type="date"],
+.wizard-card select,
+.login-card input[type="text"],
+.login-card input[type="password"] {
+    width: 100%;
+    padding: 13px 15px;
+    font-size: 15px;
+    color: #161616;
+    background-color: #ffffff;
+    border: 1px solid #A79E9C;
+    border-radius: 8px;
+    outline: none;
+}
+
+.wizard-card input:focus,
+.wizard-card select:focus,
+.login-card input:focus {
+    border-color: #10232A;
+    box-shadow: 0 0 0 3px rgba(181, 136, 99, 0.25);
+}
+
+/* Shtetas i Kosoves / Shtetas i huaj */
+.choice-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.wizard-card .choice-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 18px;
+    border: 1px solid #A79E9C;
+    border-radius: 10px;
+    color: #10232A;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.wizard-card .choice-card:has(input:checked) {
+    border: 2px solid #10232A;
+    background-color: #F5EFEA;
+    font-weight: bold;
+}
+
+/* tiku me tekst ne te djathte */
+.wizard-card .tick-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 20px;
+    color: #3D4D55;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.wizard-card input[type="radio"],
+.wizard-card input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    accent-color: #10232A;
+    cursor: pointer;
+}
+
+.wizard-card .tick-line input {
+    margin-top: 3px;
+}
+
+/* Po / Jo ne nje rresht */
+.inline-question {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.inline-question .question {
+    color: #10232A;
+    font-size: 15px;
+}
+
+.wizard-card .tick-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    cursor: pointer;
+}
+
+/* Gjinia: dy butona */
+.toggle-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.wizard-card .toggle-option {
+    margin: 0;
+    cursor: pointer;
+}
+
+.toggle-option input {
+    position: absolute;
+    opacity: 0;
+}
+
+.toggle-option span {
+    display: block;
+    padding: 13px;
+    text-align: center;
+    border: 1px solid #A79E9C;
+    border-radius: 8px;
+    color: #10232A;
+}
+
+.toggle-option input:checked + span {
+    border: 2px solid #10232A;
+    background-color: #F5EFEA;
+    font-weight: bold;
+}
+
+/* butoni kryesor */
+.wizard-btn {
+    width: 100%;
+    margin-top: 15px;
+    padding: 15px;
+    background-color: #10232A;
+    color: #D3C3B9;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.wizard-btn:hover {
+    background-color: #B58863;
+    color: #10232A;
+}
+
+/* hapat djathtas */
+.wizard-side {
+    display: flex;
+    align-items: center;
+    padding: 40px;
+    background-color: #F5EFEA;
+    border-left: 1px solid #D3C3B9;
+}
+
+.stepper {
+    list-style: none;
+}
+
+.stepper li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 14px 0;
+    color: #A79E9C;
+    font-size: 16px;
+}
+
+/* vija mes hapave */
+.stepper li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 19px;
+    top: 52px;
+    height: 20px;
+    border-left: 2px solid #D3C3B9;
+}
+
+.stepper .dot {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #D3C3B9;
+    border-radius: 50%;
+    background-color: #ffffff;
+    font-weight: bold;
+}
+
+.stepper li.active {
+    color: #10232A;
+    font-weight: bold;
+}
+
+.stepper li.active .dot {
+    background-color: #10232A;
+    border-color: #10232A;
+    color: #D3C3B9;
+    box-shadow: 0 0 0 5px rgba(16, 35, 42, 0.12);
+}
+
+.stepper li.done {
+    color: #3D4D55;
+}
+
+.stepper li.done .dot {
+    background-color: #B58863;
+    border-color: #B58863;
+    color: #ffffff;
+}
+
+/* footer i kartes */
+.wizard-footer {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 22px 55px;
+    background-color: #F5EFEA;
+    border-top: 1px solid #D3C3B9;
+    color: #10232A;
+}
+
+.wizard-footer .privacy {
+    color: #3D4D55;
+    font-size: 13px;
+}
+
+.outline-btn {
+    display: inline-block;
+    margin-left: 10px;
+    padding: 8px 18px;
+    border: 1px solid #10232A;
+    border-radius: 6px;
+    color: #10232A;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.outline-btn:hover {
+    background-color: #10232A;
+    color: #D3C3B9;
+}
+
+/* login: karte e thjesht */
+.login-card {
+    width: 100%;
+    max-width: 460px;
+    padding: 40px;
+    background-color: #ffffff;
+    border: 1px solid #A79E9C;
+    border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(16, 35, 42, 0.12);
+}
+
+.field-note {
+    display: block;
+    margin-top: 5px;
+    color: #A79E9C;
+    font-size: 12px;
+}
+
+.forgot-link {
+    display: inline-block;
+    color: #B58863;
+    font-size: 14px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.login-footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid #D3C3B9;
+    color: #3D4D55;
+}
+
+/* gabimet: te kuqe, veq mas submit-it */
+.wizard-card .errorlist,
+.login-card .errorlist {
+    list-style: none;
+    margin-top: 6px;
+    color: #C0392B;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.wizard-card .errorlist.nonfield,
+.login-card .errorlist.nonfield {
+    margin-bottom: 18px;
+    padding: 10px 14px;
+    border-left: 4px solid #C0392B;
+    background-color: #FBEDEB;
+}
+
+/* telefon: nje kolone, hapat nalt */
+@media (max-width: 860px) {
+    .wizard-card {
+        grid-template-columns: 1fr;
+    }
+
+    .wizard-side {
+        order: -1;
+        padding: 20px;
+        border-left: none;
+        border-bottom: 1px solid #D3C3B9;
+    }
+
+    .stepper {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+    .stepper li::after {
+        display: none;
+    }
+
+    .wizard-main,
+    .wizard-footer {
+        padding: 25px;
+    }
+
+    .field-row,
+    .choice-cards {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+
+
+/* gabimet qe dalin kur shtypet Continue */
+.wizard-card .js-error {
+    list-style: none;
+    margin-top: 6px;
+    color: #C0392B;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+/* fusha me gabim */
+.wizard-card .has-error input,
+.wizard-card .has-error select {
+    border-color: #C0392B;
+}

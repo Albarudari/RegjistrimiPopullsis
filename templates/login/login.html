@@ -1,14 +1,39 @@
 {% extends "base.html" %}
 
+{% block title %}Login{% endblock %}
+
 {% block content %}
-<!-- Titulli i faqes se kyçjes -->
-<h2>This is the Login page</h2>
+<div class="wizard-page">
+    <div class="login-card">
+        <h1>Login</h1>
+        <p class="wizard-intro">Log in with your personal number and password.</p>
 
-<!-- Forma per kyçje -->
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {{ form.non_field_errors }}
 
-    <button type="submit">Login</button>
-</form>
+            <div class="field">
+                <label for="{{ form.username.id_for_label }}">Personal number</label>
+                {{ form.username }}
+                <small class="field-note">Foreign citizens: use your passport number.</small>
+                {{ form.username.errors }}
+            </div>
+
+            <div class="field">
+                <label for="{{ form.password.id_for_label }}">Password</label>
+                {{ form.password }}
+                {{ form.password.errors }}
+            </div>
+
+            <a href="{% url 'password_reset' %}" class="forgot-link">Forgot your password?</a>
+
+            <button type="submit" class="wizard-btn">Login</button>
+        </form>
+
+        <div class="login-footer">
+            <span>No account yet?</span>
+            <a href="{% url 'signup' %}" class="outline-btn">Sign up</a>
+        </div>
+    </div>
+</div>
 {% endblock %}

@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+
+{% block title %}Sign up{% endblock %}
+
+{% block content %}
+<div class="wizard-page">
+    <form method="post" novalidate class="wizard-card">
+        {% csrf_token %}
+
+        <div class="wizard-main">
+            <div class="wizard-top">
+                <button type="button" class="wizard-back" id="back-btn">&lsaquo; Back</button>
+                <span class="wizard-count">Step <strong id="step-number">1</strong> of 4</span>
+            </div>
+
+            {{ form.non_field_errors }}
+
+            <!-- Hapi 1: te dhenat personale -->
+            <div class="wizard-step" data-step="1">
+                <h1>Personal details</h1>
+                <p class="wizard-intro only-kosovo">Enter your details as shown on your ID card.</p>
+                <p class="wizard-intro only-foreign">Enter your details as shown on your passport.</p>
+
+                <div class="choice-cards">
+                    {% for choice in form.citizenship_type %}
+                        <label class="choice-card">{{ choice.tag }} <span>{{ choice.choice_label }}</span></label>
+                    {% endfor %}
+                </div>
+
+                <label class="tick-line only-foreign">
+                    {{ form.has_residence_permit }}
+                    <span>I have a valid residence permit for the Republic of Kosovo</span>
+                </label>
+
+                <div class="field" id="personal-id-field">
+                    <label for="{{ form.personal_id.id_for_label }}">Personal number</label>
+                    {{ form.personal_id }}
+                    {{ form.personal_id.errors }}
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label for="{{ form.first_name.id_for_label }}">First name</label>
+                        {{ form.first_name }}
+                        {{ form.first_name.errors }}
+                    </div>
+                    <div class="field">
+                        <label for="{{ form.last_name.id_for_label }}">Last name</label>
+                        {{ form.last_name }}
+                        {{ form.last_name.errors }}
+                    </div>
+                </div>
+
+                <div class="only-foreign">
+                    <div class="field">
+                        <label for="{{ form.parent_name.id_for_label }}">Parent's name</label>
+                        {{ form.parent_name }}
+                        {{ form.parent_name.errors }}
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="{{ form.passport_number.id_for_label }}">Passport number</label>
+                            {{ form.passport_number }}
+                            {{ form.passport_number.errors }}
+                        </div>
+                        <div class="field">
+                            <label for="{{ form.place_of_birth.id_for_label }}">Place of birth</label>
+                            {{ form.place_of_birth }}
+                            {{ form.place_of_birth.errors }}
+                        </div>
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="{{ form.date_of_birth.id_for_label }}">Date of birth</label>
+                            {{ form.date_of_birth }}
+                            {{ form.date_of_birth.errors }}
+                        </div>
+                        <div class="field">
+                            <label>Gender</label>
+                            <div class="toggle-buttons">
+                                {% for choice in form.gender %}
+                                    <label class="toggle-option">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>
+                                {% endfor %}
+                            </div>
+                            {{ form.gender.errors }}
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="{{ form.citizenship.id_for_label }}">Citizenship</label>
+                        {{ form.citizenship }}
+                        {{ form.citizenship.errors }}
+                    </div>
+                </div>
+
+                <button type="button" class="wizard-btn wizard-next">Continue</button>
+            </div>
+
+            <!-- Hapi 2: kontakti -->
+            <div class="wizard-step" data-step="2">
+                <h1>Contact</h1>
+                <p class="wizard-intro">How we can reach you</p>
+
+                <div class="field">
+                    <label for="{{ form.email.id_for_label }}">Email</label>
+                    {{ form.email }}
+                    {{ form.email.errors }}
+                </div>
+
+                <div class="field">
+                    <label for="{{ form.phone_number.id_for_label }}">Phone number</label>
+                    {{ form.phone_number }}
+                    {{ form.phone_number.errors }}
+                </div>
+
+               
+
+                <button type="button" class="wizard-btn wizard-next">Continue</button>
+            </div>
+
+            <!-- Hapi 3: passwordi -->
+            <div class="wizard-step" data-step="3">
+                <h1>Password</h1>
+                <p class="wizard-intro">At least 8 characters, with a letter, a number and a symbol.</p>
+
+                <div class="field">
+                    <label for="{{ form.password1.id_for_label }}">Password</label>
+                    {{ form.password1 }}
+                    {{ form.password1.errors }}
+                </div>
+
+                <div class="field">
+                    <label for="{{ form.password2.id_for_label }}">Confirm password</label>
+                    {{ form.password2 }}
+                    {{ form.password2.errors }}
+                </div>
+
+                <button type="button" class="wizard-btn wizard-next">Continue</button>
+            </div>
+
+            <!-- Hapi 4: konfirmimi -->
+            <div class="wizard-step" data-step="4">
+                <h1>Confirmation</h1>
+                <p class="wizard-intro">Please read and confirm before creating your account.</p>
+
+                <label class="tick-line declaration">
+                    {{ form.declaration }}
+                    <span>
+                        I declare that the information I provide is true, accurate and complete.
+                        I understand that it is linked to my personal identity and that I am
+                        responsible for its accuracy.
+                    </span>
+                </label>
+                {{ form.declaration.errors }}
+
+                <button type="submit" class="wizard-btn">Create account</button>
+            </div>
+        </div>
+
+        <!-- Hapat ne te djathte -->
+        <aside class="wizard-side">
+            <ol class="stepper">
+                <li data-step="1"><span class="dot">1</span> Personal details</li>
+                <li data-step="2"><span class="dot">2</span> Contact</li>
+                <li data-step="3"><span class="dot">3</span> Password</li>
+                <li data-step="4"><span class="dot">4</span> Confirmation</li>
+            </ol>
+        </aside>
+
+        <div class="wizard-footer">
+            <span>Already have an account? <a href="{% url 'login' %}" class="outline-btn">Login</a></span>
+            <span class="privacy">Your data is processed and protected in accordance with the applicable law.</span>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const form = document.querySelector(".wizard-card");
+    const steps = document.querySelectorAll(".wizard-step");
+    const stepperItems = document.querySelectorAll(".stepper li");
+    const stepNumber = document.getElementById("step-number");
+    const backBtn = document.getElementById("back-btn");
+    let current = 1;
+
+    // rregullat per qdo fushe
+    const NAME = /^\p{L}+([ '\-]\p{L}+)*$/u;
+    const NAME_MESSAGE = "Use letters only. Spaces, hyphens (-) and apostrophes (') are allowed.";
+    const rules = {
+        personal_id: [/^\d{10}$/, "Personal number must have exactly 10 digits."],
+        first_name: [NAME, NAME_MESSAGE],
+        last_name: [NAME, NAME_MESSAGE],
+        parent_name: [NAME, NAME_MESSAGE],
+        place_of_birth: [NAME, NAME_MESSAGE],
+        passport_number: [/^[A-Za-z0-9]{5,20}$/, "Enter a valid passport number (letters and numbers only)."],
+        email: [/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, "Enter a valid email address."],
+        phone_number: [/^\+?[\d\s\-()]{8,20}$/, "Enter a valid phone number, e.g. +383 44 123 456."],
+        password1: [/^(?=.*\p{L})(?=.*\d)(?=.*[^\p{L}\d]).{8,}$/u,
+                    "At least 8 characters, with a letter, a number and a symbol."],
+    };
+
+    // shfaq veq hapin n
+    function showStep(n) {
+        current = n;
+        steps.forEach(step => step.hidden = Number(step.dataset.step) !== n);
+        stepperItems.forEach(item => {
+            const i = Number(item.dataset.step);
+            item.classList.toggle("active", i === n);
+            item.classList.toggle("done", i < n);
+        });
+        stepNumber.textContent = n;
+        backBtn.style.visibility = n === 1 ? "hidden" : "visible";
+        window.scrollTo(0, 0);
+    }
+
+    // e shton nje gabim te kuq poshte fushes
+    function addError(el, message) {
+        const list = document.createElement("ul");
+        list.className = "js-error";
+        const item = document.createElement("li");
+        item.textContent = message;
+        list.appendChild(item);
+
+        const box = el.closest(".field");
+        if (box) {
+            box.classList.add("has-error");
+            box.appendChild(list);
+        } else {
+            el.closest("label").after(list);
+        }
+    }
+
+    // e kontrollon hapin para se me vazhdu
+    function validateStep(step) {
+        step.querySelectorAll(".js-error").forEach(e => e.remove());
+        step.querySelectorAll(".has-error").forEach(e => e.classList.remove("has-error"));
+
+        let ok = true;
+        const checkedGroups = [];
+
+        step.querySelectorAll("input, select").forEach(el => {
+            // fushat e fshehura s'kontrollohen
+            if (el.type === "hidden" || el.closest("[hidden]")) return;
+
+            if (el.type === "radio") {
+                if (checkedGroups.includes(el.name)) return;
+                checkedGroups.push(el.name);
+                if (!step.querySelector(`input[name="${el.name}"]:checked`)) {
+                    addError(el, "Please choose an option.");
+                    ok = false;
+                }
+                return;
+            }
+
+            if (el.type === "checkbox") {
+                if (el.name === "declaration" && !el.checked) {
+                    addError(el, "Please confirm the declaration to continue.");
+                    ok = false;
+                }
+                return;
+            }
+
+            const value = el.value.trim();
+            if (!value) {
+                addError(el, "This field is required.");
+                ok = false;
+                return;
+            }
+
+            const rule = rules[el.name];
+            if (rule && !rule[0].test(value)) {
+                addError(el, rule[1]);
+                ok = false;
+            }
+        });
+
+        // passwordat duhet me u pershtat
+        const password1 = step.querySelector('[name="password1"]');
+        const password2 = step.querySelector('[name="password2"]');
+        if (password1 && password2 && password2.value && password1.value !== password2.value) {
+            addError(password2, "Passwords do not match.");
+            ok = false;
+        }
+
+        return ok;
+    }
+
+    // Continue: vazhdon veq nese hapi osht ne rregull
+    document.querySelectorAll(".wizard-next").forEach(button => {
+        button.addEventListener("click", () => {
+            if (validateStep(steps[current - 1])) {
+                showStep(current + 1);
+            }
+        });
+    });
+
+    backBtn.addEventListener("click", () => { if (current > 1) showStep(current - 1); });
+
+    // Create account: kontrollo hapin e fundit
+    form.addEventListener("submit", event => {
+        if (!validateStep(steps[current - 1])) {
+            event.preventDefault();
+        }
+    });
+
+    // shtetas i Kosoves apo i huaj: forma ndryshon
+    function updateCitizenship() {
+        const checked = document.querySelector('input[name="citizenship_type"]:checked');
+        const type = checked ? checked.value : "kosovo";
+        const permit = document.getElementById("id_has_residence_permit").checked;
+
+        document.querySelectorAll(".only-kosovo").forEach(el => el.hidden = type !== "kosovo");
+        document.querySelectorAll(".only-foreign").forEach(el => el.hidden = type !== "foreign");
+        document.getElementById("personal-id-field").hidden = (type === "foreign" && !permit);
+    }
+
+    // shteti shfaqet veq kur zgjidhet "No"
+   
+
+    document.querySelectorAll('input[name="citizenship_type"]').forEach(r => r.addEventListener("change", updateCitizenship));
+    document.getElementById("id_has_residence_permit").addEventListener("change", updateCitizenship);
+
+    updateCitizenship();
+  
+
+    // nese serveri gjen gabime, hape hapin e pare me gabim
+    const firstError = document.querySelector(".wizard-step .errorlist");
+    showStep(firstError ? Number(firstError.closest(".wizard-step").dataset.step) : 1);
+</script>
+{% endblock %}
