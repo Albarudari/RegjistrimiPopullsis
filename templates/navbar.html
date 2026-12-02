@@ -6,17 +6,24 @@
     </a>
 
     <ul class="nav-links">
-        <li>
-            <a href="{% url 'home' %}"
-               class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}">Home</a>
-        </li>
-        <li>
-            <a href="{% url 'regjistrimi_home' %}"
-               class="{% if request.resolver_match.url_name == 'regjistrimi_home' %}active{% endif %}">Registration</a>
-        </li>
-        <li><a href="#">Citizens</a></li>
-        <li><a href="#">Statistics</a></li>
-        <li><a href="#">About</a></li>
+        {% if is_admin %}
+            <!-- admini -->
+            <li>
+                <a href="{% url 'administrimi_home' %}"
+                   class="{% if request.resolver_match.url_name == 'administrimi_home' %}active{% endif %}">Dashboard</a>
+            </li>
+        {% elif is_citizen %}
+            <!-- qytetari -->
+            <li>
+                <a href="{% url 'regjistrimi_home' %}"
+                   class="{% if request.resolver_match.url_name == 'regjistrimi_home' %}active{% endif %}">Registration</a>
+            </li>
+        {% else %}
+            <!-- vizitori -->
+            <li><a href="#">About</a></li>
+            <li><a href="#">Help</a></li>
+            <li><span class="lang-switch"><b>EN</b> · SQ · SR</span></li>
+        {% endif %}
     </ul>
 
     {% if user.is_authenticated %}

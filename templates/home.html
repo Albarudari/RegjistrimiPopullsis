@@ -1,7 +1,73 @@
 {% extends "base.html" %}
 
+{% block title %}Population Registry of Kosovo{% endblock %}
+{% block main_class %}full-width{% endblock %}
+
 {% block content %}
-<div style="padding: 40px 50px;">
-    <h2>Welcome to Population Registry</h2>
-</div>
+<!-- foto mbetet, teksti levizet -->
+<section class="home-hero">
+    <div class="home-hero-content">
+        <p class="home-tag">CENSUS 2026 · REGISTRATION IS OPEN</p>
+        <h1>Population Registry of Kosovo</h1>
+        <p class="home-sub">Register your household online, from home or abroad.</p>
+
+        {% if user.is_authenticated %}
+            <a href="{% url 'after_login' %}" class="home-cta">Go to my page</a>
+        {% else %}
+            <a href="{% url 'signup' %}" class="home-cta">Get started</a>
+        {% endif %}
+    </div>
+</section>
+
+<!-- progresi -->
+<section class="home-progress">
+    <h2>Registration progress</h2>
+
+    {% if total %}
+        <p class="home-progress-sub">Of everyone who has created an account</p>
+        <div class="home-bar">
+            <div class="home-bar-done" style="width: {{ completed_percent }}%"></div>
+            <div class="home-bar-doing" style="width: {{ in_progress_percent }}%"></div>
+        </div>
+        <div class="home-legend">
+            <span class="home-legend-done">Completed {{ completed_percent }}%</span>
+            <span class="home-legend-doing">In progress {{ in_progress_percent }}%</span>
+        </div>
+    {% else %}
+        <p class="home-progress-sub">No registrations yet. Be the first to get started.</p>
+    {% endif %}
+</section>
+
+<!-- info poshte -->
+<footer class="home-footer">
+    <div class="home-footer-grid">
+        <div>
+            <h3>Population Registry of Kosovo</h3>
+            <p>An online census platform where citizens of Kosovo, at home and abroad,
+               register their household, and the population is counted with each person counted once.</p>
+        </div>
+        <div>
+            <h3>About</h3>
+            <p>About the project</p>
+            <p>How it works</p>
+            <p>Who should register</p>
+        </div>
+        <div>
+            <h3>Help</h3>
+            <p>Frequently asked questions</p>
+            <p>Contact us</p>
+            <p>Privacy</p>
+        </div>
+        <div>
+            <h3>Contact</h3>
+            <p>help@census.example</p>
+            <p>Monday to Friday, 08:00 to 16:00</p>
+        </div>
+    </div>
+
+    <div class="home-footer-bottom">
+        <span>Student project, UBT 2026. All data is invented.</span>
+        <span>We'll never ask for your password by email or phone, but we accept food.</span>
+    </div>
+</footer>
 {% endblock %}

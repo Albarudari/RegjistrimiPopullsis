@@ -895,3 +895,252 @@ button.login-btn {
 .wizard-card .has-error select {
     border-color: #C0392B;
 }
+
+
+
+/* faqja kryesore pa padding */
+main.full-width {
+    padding: 0;
+}
+
+/* foto mbetet, teksti levizet */
+.home-hero {
+    position: relative;
+    min-height: 88vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 60px 20px 160px;
+    background-image: url("../images/kosovo-night.jpg");
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}
+
+/* hije e bute mbrapa tekstit */
+.home-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 42% 34% at 50% 42%, rgba(16, 35, 42, 0.7), rgba(16, 35, 42, 0) 100%);
+}
+
+/* tranzicioni poshte: foto -> bezhe */
+.home-hero::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 260px;
+    background: linear-gradient(to bottom, rgba(211, 195, 185, 0), rgba(211, 195, 185, 0.75) 60%, #D3C3B9);
+}
+
+.home-hero-content {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+}
+
+.home-tag {
+    color: #F0D9C2;
+    font-size: 13px;
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+
+.home-hero h1 {
+    color: #ffffff;
+    font-size: 48px;
+    margin-bottom: 14px;
+    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
+}
+
+.home-sub {
+    color: #E9DFD8;
+    font-size: 18px;
+    margin-bottom: 30px;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
+}
+
+.home-cta {
+    display: inline-block;
+    background-color: #B58863;
+    color: #10232A;
+    padding: 15px 42px;
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 16px;
+    text-decoration: none;
+    transition: 0.3s;
+}
+
+.home-cta:hover {
+    background-color: #D3C3B9;
+}
+
+/* progresi */
+.home-progress {
+    position: relative;
+    z-index: 2;
+    max-width: 900px;
+    margin: -60px auto 0;
+    padding: 0 30px 80px;
+}
+
+.home-progress h2 {
+    color: #10232A;
+    font-size: 22px;
+    margin-bottom: 4px;
+}
+
+.home-progress-sub {
+    color: #3D4D55;
+    font-size: 14px;
+    margin-bottom: 16px;
+}
+
+.home-bar {
+    display: flex;
+    height: 20px;
+    border-radius: 10px;
+    overflow: hidden;
+    background-color: #ffffff;
+}
+
+.home-bar-done {
+    background-color: #10232A;
+}
+
+.home-bar-doing {
+    background-color: #B58863;
+}
+
+.home-legend {
+    display: flex;
+    gap: 26px;
+    margin-top: 12px;
+    font-size: 14px;
+    color: #10232A;
+}
+
+.home-legend span::before {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    margin-right: 8px;
+    vertical-align: -1px;
+}
+
+.home-legend-done::before {
+    background-color: #10232A;
+}
+
+.home-legend-doing::before {
+    background-color: #B58863;
+}
+
+/* footeri */
+.home-footer {
+    background-color: #10232A;
+    color: #A79E9C;
+    padding: 26px 50px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 13px;
+}
+
+/* gjuha ne navbar */
+.lang-switch {
+    border: 1px solid #3D4D55;
+    border-radius: 6px;
+    padding: 5px 10px;
+    color: #A79E9C;
+    font-size: 13px;
+}
+
+.lang-switch b {
+    color: #B58863;
+}
+
+/* telefon */
+@media (max-width: 768px) {
+    .home-hero h1 {
+        font-size: 32px;
+    }
+
+    .home-sub {
+        font-size: 16px;
+    }
+
+    .home-footer {
+        padding: 22px 20px;
+    }
+}
+
+
+/* linket ne te djathte, afer butonit Login */
+.nav-links {
+    margin-left: auto;
+    margin-right: 30px;
+}
+
+
+
+
+/* linket ne te djathte, afer butonit Login */
+.nav-links {
+    margin-left: auto;
+    margin-right: 30px;
+}
+
+/* info poshte */
+.home-footer {
+    background-color: #10232A;
+    color: #A79E9C;
+    padding: 50px 50px 24px;
+}
+
+.home-footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 40px;
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.home-footer h3 {
+    color: #D3C3B9;
+    font-size: 15px;
+    margin-bottom: 14px;
+}
+
+.home-footer p {
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 6px;
+}
+
+.home-footer-bottom {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    max-width: 1100px;
+    margin: 36px auto 0;
+    padding-top: 18px;
+    border-top: 1px solid #3D4D55;
+    font-size: 13px;
+}
+
+@media (max-width: 768px) {
+    .home-footer-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}

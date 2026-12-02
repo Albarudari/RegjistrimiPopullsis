@@ -15,12 +15,12 @@
 
     {% include 'navbar.html' %}
 
-    <main>
-        <!-- The content of each page goes here -->
+        <main class="{% block main_class %}{% endblock %}">
+       
         {% block content %}{% endblock %}
     </main>
 
-    <!-- Extra JavaScript for a single page (for example the map) -->
+    
     {% block scripts %}{% endblock %}
 
 </body>
