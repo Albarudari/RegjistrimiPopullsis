@@ -1,6 +1,9 @@
 from django.urls import path
+
 from . import views
 
 urlpatterns = [
     path("", views.home, name="regjistrimi_home"),
+    path("building/start/", views.building_start, name="regjistrimi_building_start"),
+    path("building/<str:reference>/", views.building, name="regjistrimi_building"),
 ]

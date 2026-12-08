@@ -125,6 +125,9 @@
 
 {% block content %}
 <div class="map-wrapper">
+        {% for msg in messages %}
+        <p style="max-width:600px;margin-bottom:12px;padding:10px 14px;border-left:4px solid #b58863;background:#ffffff;color:#10232a;font-size:14px">{{ msg }}</p>
+    {% endfor %}
     <!-- Kerkimi i adreses (Google Places) -->
     <div id="search-box" class="search-box"></div>
 
@@ -134,6 +137,18 @@
 
         <!-- Harta -->
     <div class="map-holder">
+            <!-- Forma e fshehur: JS e mbush prej pinit kur klikohet "Register property" -->
+    <form id="building-start" method="post" action="{% url 'regjistrimi_building_start' %}" hidden>
+        {% csrf_token %}
+        <input type="hidden" name="address">
+        <input type="hidden" name="municipality">
+        <input type="hidden" name="settlement">
+        <input type="hidden" name="street">
+        <input type="hidden" name="house_number">
+        <input type="hidden" name="latitude">
+        <input type="hidden" name="longitude">
+        <input type="hidden" name="pin_moved">
+    </form>
         <div id="map" class="map-container"></div>
 
         <!-- Shiriti poshte: del kur klikohet pini -->
