@@ -4,6 +4,9 @@ const PRISHTINA = { lat: 42.6629, lng: 21.1655 };
 // Llojet e rezultateve qe jane adrese e sakte (me numer / ndertese)
 const EXACT_TYPES = ["street_address", "premise", "subpremise"];
 
+// Shenja kur pini levizet me dore
+const MOVED_NOTE = " (pin moved manually)";
+
 async function initMap() {
     const { Map, InfoWindow } = await google.maps.importLibrary("maps");
     const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
@@ -24,7 +27,25 @@ async function initMap() {
     const message = document.getElementById("search-message");
     const coordinates = document.getElementById("coordinates");
     const infoWindow = new InfoWindow();
-        // --- Shiriti poshte hartes ---
+
+    let marker = null;          // nje pin i vetem
+    let currentAddress = "";    // adresa qe shfaqet kur klikohet pini
+    let currentParts = {};      // komuna, vendbanimi, rruga, numri (prej Google)
+
+    // --- Mesazhet ---
+    function showMessage(text, isError = false) {
+        message.textContent = text;
+        message.classList.toggle("error", isError);
+    }
+
+    // --- Shfaq latitude / longitude ---
+    function showCoordinates(position) {
+        const lat = typeof position.lat === "function" ? position.lat() : position.lat;
+        const lng = typeof position.lng === "function" ? position.lng() : position.lng;
+        coordinates.textContent = `Latitude: ${lat.toFixed(6)}, Longitude: ${lng.toFixed(6)}`;
+    }
+
+    // --- Shiriti poshte hartes ---
     const bar = document.getElementById("property-bar");
     const barAddress = document.getElementById("property-bar-address");
     const barCoords = document.getElementById("property-bar-coords");
@@ -43,23 +64,23 @@ async function initMap() {
 
     document.getElementById("property-bar-close").addEventListener("click", hideBar);
 
-    
+    // "Register property": i qon te dhenat e pinit te hapi 1
+    document.getElementById("property-bar-btn").addEventListener("click", () => {
+        const lat = typeof marker.position.lat === "function" ? marker.position.lat() : marker.position.lat;
+        const lng = typeof marker.position.lng === "function" ? marker.position.lng() : marker.position.lng;
+        const moved = currentAddress.endsWith(MOVED_NOTE);
 
-    let marker = null;          // nje pin i vetem
-    let currentAddress = "";    // adresa qe shfaqet kur klikohet pini
-
-    // --- Mesazhet ---
-    function showMessage(text, isError = false) {
-        message.textContent = text;
-        message.classList.toggle("error", isError);
-    }
-
-    // --- Shfaq latitude / longitude ---
-    function showCoordinates(position) {
-        const lat = typeof position.lat === "function" ? position.lat() : position.lat;
-        const lng = typeof position.lng === "function" ? position.lng() : position.lng;
-        coordinates.textContent = `Latitude: ${lat.toFixed(6)}, Longitude: ${lng.toFixed(6)}`;
-    }
+        const form = document.getElementById("building-start");
+        form.address.value = currentAddress.replace(MOVED_NOTE, "");
+        form.municipality.value = currentParts.municipality || "";
+        form.settlement.value = currentParts.settlement || "";
+        form.street.value = currentParts.street || "";
+        form.house_number.value = currentParts.house_number || "";
+        form.latitude.value = lat.toFixed(6);
+        form.longitude.value = lng.toFixed(6);
+        form.pin_moved.value = moved ? "true" : "false";
+        form.submit();
+    });
 
     // --- Vendos ose zhvendos pinin ---
     function placeMarker(position, address) {
@@ -74,7 +95,7 @@ async function initMap() {
                 gmpDraggable: true          // perdoruesi mund ta levize
             });
 
-                        // Klik ne pin: shfaq shiritin poshte
+            // Klik ne pin: shfaq shiritin poshte
             marker.addListener("click", () => {
                 showBar();
             });
@@ -82,10 +103,10 @@ async function initMap() {
             // Pini u levize me dore
             marker.addListener("dragend", () => {
                 infoWindow.close();
-                                hideBar();
+                hideBar();
                 showCoordinates(marker.position);
-                if (!currentAddress.endsWith("(pin moved manually)")) {
-                    currentAddress += " (pin moved manually)";
+                if (!currentAddress.endsWith(MOVED_NOTE)) {
+                    currentAddress += MOVED_NOTE;
                 }
                 showMessage("Pin moved manually. Coordinates updated.");
             });
@@ -96,6 +117,7 @@ async function initMap() {
         }
 
         infoWindow.close();
+        hideBar();
         showCoordinates(position);
     }
 
@@ -105,7 +127,8 @@ async function initMap() {
     });
     autocomplete.placeholder = "Search address, e.g. 188 Isa Kastrati, Prishtina";
     document.getElementById("search-box").appendChild(autocomplete);
-        // sapo fillon me shkru adrese te re, hiqe shiritin poshte
+
+    // sapo fillon me shkru adrese te re, hiqe shiritin poshte
     autocomplete.addEventListener("input", hideBar);
 
     // Kur zgjidhet nje adrese nga sugjerimet
@@ -115,7 +138,7 @@ async function initMap() {
 
         try {
             await place.fetchFields({
-                fields: ["displayName", "formattedAddress", "location", "viewport", "types"]
+                fields: ["displayName", "formattedAddress", "location", "viewport", "types", "addressComponents"]
             });
         } catch (error) {
             console.error("Place details error:", error);
@@ -131,6 +154,19 @@ async function initMap() {
 
         const address = place.formattedAddress || place.displayName || "Selected location";
         const isExact = (place.types || []).some(type => EXACT_TYPES.includes(type));
+
+        // pjeset e adreses per pyetjen 1
+        const parts = place.addressComponents || [];
+        const part = (type) => {
+            const found = parts.find(p => p.types.includes(type));
+            return found ? found.longText : "";
+        };
+        currentParts = {
+            municipality: part("locality") || part("administrative_area_level_2"),
+            settlement: part("sublocality") || part("locality"),
+            street: part("route"),
+            house_number: part("street_number"),
+        };
 
         if (isExact) {
             // Adresa e sakte: afer, qe prona te shihet qarte
