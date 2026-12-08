@@ -1,6 +1,6 @@
 from django import forms
 
-from pages.db.regjistrimi.models import Building
+from pages.db.regjistrimi.models import Building, Dwelling
 
 
 class PinForm(forms.Form):
@@ -62,5 +62,62 @@ class BuildingForm(forms.ModelForm):
             cleaned["collective_type"] = ""
             cleaned["collective_residents"] = None
             cleaned["collective_households"] = None
+
+        return cleaned
+
+
+class DwellingForm(forms.ModelForm):
+    # pyetjet qe kerkohen veq kur banesa osht e banuar
+    OCCUPIED_FIELDS = ["households", "rooms", "floor_area", "water_supply",
+                       "electricity", "sewage", "heating", "ownership"]
+
+    class Meta:
+        model = Dwelling
+        fields = [
+            "dwelling_type", "usual_residence", "occupancy",
+            "households", "rooms", "floor_area",
+            "water_supply", "electricity", "sewage", "heating", "ownership",
+        ]
+        widgets = {
+            "dwelling_type": forms.RadioSelect(),
+            "usual_residence": forms.RadioSelect(),
+            "occupancy": forms.RadioSelect(),
+            "water_supply": forms.RadioSelect(),
+            "electricity": forms.RadioSelect(),
+            "sewage": forms.RadioSelect(),
+            "heating": forms.RadioSelect(),
+            "households": forms.NumberInput(attrs={"min": 1}),
+            "rooms": forms.NumberInput(attrs={"min": 1, "placeholder": "4"}),
+            "floor_area": forms.NumberInput(attrs={"min": 5, "placeholder": "110"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # pa opsionin "---------" te radio butonat
+        self.fields["dwelling_type"].choices = Dwelling.DWELLING_TYPES
+        self.fields["usual_residence"].choices = Dwelling.USUAL_RESIDENCE
+        self.fields["occupancy"].choices = Dwelling.OCCUPANCY
+        self.fields["water_supply"].choices = Dwelling.WATER_SUPPLY
+        self.fields["electricity"].choices = Dwelling.YES_NO
+        self.fields["sewage"].choices = Dwelling.SEWAGE
+        self.fields["heating"].choices = Dwelling.HEATING
+        self.fields["ownership"].choices = [("", "Choose...")] + Dwelling.OWNERSHIP
+
+    def clean(self):
+        cleaned = super().clean()
+
+        if cleaned.get("occupancy") == Dwelling.OCCUPIED:
+            # e banuar: pyetjet 9-16 jane te detyrueshme
+            for name in self.OCCUPIED_FIELDS:
+                if not cleaned.get(name):
+                    self.add_error(name, "Please answer this question.")
+        else:
+            # e pabanuar: i fshijme pergjigjet e vjetra
+            for name in self.OCCUPIED_FIELDS:
+                if name in ["households", "rooms", "floor_area"]:
+                    cleaned[name] = None
+                else:
+                    cleaned[name] = ""
 
         return cleaned

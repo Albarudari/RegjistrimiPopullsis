@@ -1,13 +1,14 @@
 from django.conf import settings
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from pages.db.regjistrimi.models import Building
+from pages.db.regjistrimi.models import Building, Dwelling
 from pages.login.roles import CITIZEN, role_required
 from pages.logic.regjistrimi.building_service import find_existing, start_building
 
-from .forms import BuildingForm, PinForm
+from .forms import BuildingForm, DwellingForm, PinForm
 
 
 # hapat e formularit (per listen majtas)
@@ -19,6 +20,29 @@ STEPS = [
     ("Abroad and war", "Members abroad, damage"),
     ("Review", "Check and submit"),
 ]
+
+
+def side_steps(building):
+    # lista majtas: cilat hapa jane kry dhe ku munet me u klikue
+    step1_done = bool(building.building_type)
+    step2_done = Dwelling.objects.filter(building=building).exists()
+
+    links = {
+        1: reverse("regjistrimi_building", args=[building.reference_number]),
+        2: reverse("regjistrimi_dwelling", args=[building.reference_number]) if step1_done else None,
+    }
+    done = {1: step1_done, 2: step2_done}
+
+    steps = []
+    for number, (title, subtitle) in enumerate(STEPS, start=1):
+        steps.append({
+            "number": number,
+            "title": title,
+            "subtitle": subtitle,
+            "url": links.get(number),
+            "done": done.get(number, False),
+        })
+    return steps
 
 
 # faqja me harte, veq per CITIZEN
@@ -60,14 +84,45 @@ def building(request, reference):
         form = BuildingForm(request.POST, instance=building)
         if form.is_valid():
             form.save()
-            messages.success(request, "Step 1 saved. The dwelling questions come next.")
-            return redirect("regjistrimi_building", reference=building.reference_number)
+            return redirect("regjistrimi_dwelling", reference=building.reference_number)
     else:
         form = BuildingForm(instance=building)
 
     return render(request, "regjistrimi/building.html", {
         "form": form,
         "building": building,
-        "steps": STEPS,
+        "steps": side_steps(building),
         "current_step": 1,
+    })
+
+
+# hapi 2: banesa (R1 pyetjet 6-16)
+@role_required(CITIZEN)
+def dwelling(request, reference):
+    building = get_object_or_404(Building, reference_number=reference, user=request.user)
+
+    # pa e kry hapin 1 s'ka hap 2
+    if not building.building_type:
+        messages.info(request, "Please finish the building questions first.")
+        return redirect("regjistrimi_building", reference=building.reference_number)
+
+    # nese e ka plotesu me pare, e hapim me pergjigjet e vjetra
+    dwelling = Dwelling.objects.filter(building=building).first()
+
+    if request.method == "POST":
+        form = DwellingForm(request.POST, instance=dwelling)
+        if form.is_valid():
+            dwelling = form.save(commit=False)
+            dwelling.building = building
+            dwelling.save()
+            messages.success(request, "Step 2 saved. The household questions come next.")
+            return redirect("regjistrimi_dwelling", reference=building.reference_number)
+    else:
+        form = DwellingForm(instance=dwelling)
+
+    return render(request, "regjistrimi/dwelling.html", {
+        "form": form,
+        "building": building,
+        "steps": side_steps(building),
+        "current_step": 2,
     })

@@ -1,127 +1,8 @@
-{% extends "base.html" %}
+{% extends "regjistrimi/census_base.html" %}
 
 {% block title %}The building · {{ building.reference_number }}{% endblock %}
 
-{% block extra_head %}
-<style>
-    .cs-page {
-        padding: 36px 50px 60px;
-        max-width: 1400px;
-        margin: 0 auto;
-        display: grid;
-        grid-template-columns: 300px 1fr;
-        gap: 28px;
-        align-items: start;
-        color: #10232a;
-    }
-
-    /* kolona majtas */
-    .cs-side { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 16px; }
-    .cs-loc { background: #10232a; color: #d3c3b9; border-radius: 14px; padding: 22px; }
-    .cs-k { font-size: 12px; letter-spacing: 1.5px; color: #b58863; font-weight: bold; }
-    .cs-loc-address { font-size: 17px; font-weight: bold; color: #ffffff; margin-top: 10px; line-height: 1.4; }
-    .cs-loc-meta { font-size: 14px; color: #a79e9c; margin-top: 6px; line-height: 1.6; }
-    .cs-loc a { display: inline-block; margin-top: 12px; color: #b58863; font-weight: bold; text-decoration: none; }
-
-    .cs-steps { background: #ffffff; border-radius: 14px; padding: 10px; border: 1px solid #c9b8ac; }
-    .cs-step { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; font-size: 15px; color: #3d4d55; }
-    .cs-step span.num {
-        width: 28px; height: 28px; border-radius: 50%; border: 2px solid #d3c3b9; flex-shrink: 0;
-        display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold;
-    }
-    .cs-step small { display: block; font-size: 12px; }
-    .cs-step.on { background: #10232a; color: #ffffff; }
-    .cs-step.on small { color: #a79e9c; }
-    .cs-step.on span.num { background: #b58863; border-color: #b58863; color: #10232a; }
-
-    /* karta djathtas */
-    .cs-card { background: #ffffff; border-radius: 14px; padding: 30px 34px; border: 1px solid #c9b8ac; }
-    .cs-h { font-size: 26px; font-weight: bold; margin: 4px 0; }
-    .cs-s { font-size: 15px; color: #3d4d55; }
-    .cs-blk { margin-top: 26px; padding-top: 22px; border-top: 1px solid #e6dcd5; }
-    .cs-blk-title { font-size: 18px; font-weight: bold; }
-    .cs-q { margin-top: 18px; }
-    .cs-label { display: block; font-size: 14px; font-weight: bold; margin-bottom: 8px; }
-    .cs-label em { font-style: normal; color: #b58863; font-size: 12px; margin-right: 6px; }
-    .cs-grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-    .cs-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-
-    .cs-card input[type="text"], .cs-card input[type="number"], .cs-card select {
-        width: 100%; height: 44px; border: 2px solid #d3c3b9; border-radius: 8px;
-        padding: 0 12px; font-size: 15px; color: #10232a; background: #ffffff;
-    }
-    .cs-card input:focus, .cs-card select:focus { outline: none; border-color: #b58863; }
-    .cs-readonly {
-        height: 44px; display: flex; align-items: center; padding: 0 12px; font-size: 15px;
-        border: 2px solid #e6dcd5; border-radius: 8px; background: #f7f3f0;
-    }
-
-    /* radio butonat si karta */
-    .cs-choices { display: flex; flex-wrap: wrap; gap: 10px; }
-    .cs-choice {
-        position: relative; border: 2px solid #d3c3b9; border-radius: 10px; padding: 11px 16px;
-        font-size: 14px; cursor: pointer; background: #ffffff;
-    }
-    .cs-choice:hover { border-color: #b58863; }
-    .cs-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-    .cs-choice:has(input:checked) { border-color: #10232a; background: #f7f3f0; font-weight: bold; }
-    .cs-choice:has(input:focus-visible) { outline: 2px solid #b58863; outline-offset: 2px; }
-
-    .cs-note { background: #f7f3f0; border-radius: 10px; padding: 18px 20px; margin-top: 18px; }
-
-    .cs-card .errorlist { list-style: none; margin: 6px 0 0; padding: 0; color: #C0392B; font-size: 13px; font-weight: bold; }
-    .cs-msg { margin-bottom: 18px; padding: 12px 16px; border-left: 4px solid #b58863; background: #f7f3f0; font-size: 14px; }
-    .cs-msg.error { border-left-color: #C0392B; color: #C0392B; font-weight: bold; }
-
-    .cs-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 30px; padding-top: 22px; border-top: 1px solid #e6dcd5; }
-    .cs-btn {
-        background: #10232a; color: #ffffff; border: none; border-radius: 8px;
-        padding: 13px 24px; font-size: 15px; font-weight: bold; cursor: pointer;
-    }
-    .cs-btn:hover { background: #3d4d55; }
-    .cs-btn:disabled { opacity: 0.7; cursor: wait; }
-
-    @media (max-width: 960px) {
-        .cs-page { grid-template-columns: 1fr; padding: 20px 15px; }
-        .cs-side { position: static; }
-        .cs-grid4, .cs-grid3 { grid-template-columns: 1fr 1fr; }
-    }
-</style>
-{% endblock %}
-
-{% block content %}
-<div class="cs-page">
-    <!-- Majtas: vendi i zgjedhur dhe hapat -->
-    <aside class="cs-side">
-        <div class="cs-loc">
-            <div class="cs-k">SELECTED LOCATION</div>
-            <div class="cs-loc-address">{{ building.address|default:"Location from your pin" }}</div>
-            <div class="cs-loc-meta">
-                {{ building.latitude }}, {{ building.longitude }}
-                {% if building.pin_moved %}<br>Pin moved manually{% endif %}
-                <br>Ref: {{ building.reference_number }}
-            </div>
-            <a href="{% url 'regjistrimi_home' %}">&larr; Back to map</a>
-        </div>
-
-        <div class="cs-steps">
-            {% for title, subtitle in steps %}
-                <div class="cs-step {% if forloop.counter == current_step %}on{% endif %}">
-                    <span class="num">{{ forloop.counter }}</span>
-                    <div>{{ title }}<small>{{ subtitle }}</small></div>
-                </div>
-            {% endfor %}
-        </div>
-    </aside>
-
-    <!-- Djathtas: hapi 1 -->
-    <form method="post" class="cs-card" id="building-form" novalidate>
-        {% csrf_token %}
-
-        {% for msg in messages %}
-            <p class="cs-msg {% if msg.tags == 'error' %}error{% endif %}">{{ msg }}</p>
-        {% endfor %}
-
+{% block step %}
         <div class="cs-k">STEP 1 OF 6 · R1</div>
         <div class="cs-h">The building</div>
         <div class="cs-s">The address and location come from your pin. Check them, then tell us about the building.</div>
@@ -214,11 +95,9 @@
             <span class="cs-s">Ref: {{ building.reference_number }}</span>
             <button type="submit" class="cs-btn" id="save-btn">Save and continue &rarr;</button>
         </div>
-    </form>
-</div>
 {% endblock %}
 
-{% block scripts %}
+{% block step_scripts %}
 <script>
     // pyetjet C1/C2 shfaqen veq kur zgjidhet "Collective living quarters"
     const collectiveBox = document.getElementById("collective-box");
@@ -232,12 +111,5 @@
         input.addEventListener("change", updateCollective);
     });
     updateCollective();
-
-    // mos e ruaj dy here nese klikohet shpejt
-    document.getElementById("building-form").addEventListener("submit", () => {
-        const btn = document.getElementById("save-btn");
-        btn.disabled = true;
-        btn.textContent = "Saving...";
-    });
 </script>
 {% endblock %}
