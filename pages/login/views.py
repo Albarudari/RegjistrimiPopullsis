@@ -5,7 +5,7 @@ from django.contrib.auth.models import Group
 from django.shortcuts import redirect, render
 
 from .forms import LoginForm, SignUpForm
-from .roles import ADMIN, CITIZEN, has_role
+from .roles import CITIZEN, TEAM_ROLES, has_any_role, has_role
 
 
 class LoginPage(auth_views.LoginView):
@@ -39,7 +39,8 @@ def signup(request):
 @login_required
 def after_login(request):
     # e qon userin te faqja e vet, varet qfare roli e ka
-    if has_role(request.user, ADMIN):
+    # ekipi (admin, supervizor) shkon te administrimi edhe pse e ka edhe CITIZEN
+    if has_any_role(request.user, TEAM_ROLES):
         return redirect("administrimi_home")
     if has_role(request.user, CITIZEN):
         return redirect("regjistrimi_home")
