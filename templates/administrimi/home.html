@@ -1,6 +1,21 @@
-{% extends "base.html" %}
+{% extends "administrimi/base_admin.html" %}
+
+{% block title %}Map{% endblock %}
 
 {% block content %}
-<!-- Titulli i faqes se administrimit -->
-<h2>This is the Administration page</h2>
+<section class="admin-head">
+    <h1>Map</h1>
+</section>
+
+<!-- harta vjen ma von kur ti shton Gerta pinat -->
+<div class="kpi-grid">
+    <a href="{% url 'administrimi_citizens' %}" class="kpi-card">
+        <span class="kpi-label">Citizen accounts</span>
+        <span class="kpi-number">{{ accounts }}</span>
+    </a>
+    <a href="{% url 'administrimi_help' %}?status=open" class="kpi-card">
+        <span class="kpi-label">Open help requests</span>
+        <span class="kpi-number">{{ open_help }}</span>
+    </a>
+</div>
 {% endblock %}

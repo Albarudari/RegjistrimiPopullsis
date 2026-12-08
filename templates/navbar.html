@@ -6,12 +6,33 @@
     </a>
 
     <ul class="nav-links">
-        {% if is_admin %}
-            <!-- admini -->
+        {% if is_team %}
+            <!-- admini ose supervizori, url_name e merr faqen qe osht hap -->
+            {% with page=request.resolver_match.url_name %}
             <li>
                 <a href="{% url 'administrimi_home' %}"
-                   class="{% if request.resolver_match.url_name == 'administrimi_home' %}active{% endif %}">Dashboard</a>
+                   class="{% if page == 'administrimi_home' %}active{% endif %}">Map</a>
             </li>
+            <li>
+                <!-- 'citizen' kap edhe listen edhe detajet -->
+                <a href="{% url 'administrimi_citizens' %}"
+                   class="{% if 'administrimi_citizen' in page %}active{% endif %}">Citizens</a>
+            </li>
+            <li>
+                <a href="{% url 'administrimi_help' %}"
+                   class="{% if 'administrimi_help' in page %}active{% endif %}">
+                    Help requests
+                    {% if open_help %}<span class="nav-count">{{ open_help }}</span>{% endif %}
+                </a>
+            </li>
+            <!-- Statistics, Census periods, Flagged, Staff i shtojm kur t'i bajm faqet -->
+            {% if is_citizen %}
+                <li>
+                    <a href="{% url 'regjistrimi_home' %}"
+                       class="{% if page == 'regjistrimi_home' %}active{% endif %}">My registration</a>
+                </li>
+            {% endif %}
+            {% endwith %}
         {% elif is_citizen %}
             <!-- qytetari -->
             <li>
@@ -21,7 +42,7 @@
         {% else %}
             <!-- vizitori -->
             <li><a href="#">About</a></li>
-            <li><a href="#">Help</a></li>
+            <li><a href="{% url 'help' %}">Help</a></li>
             <li><span class="lang-switch"><b>EN</b> · SQ · SR</span></li>
         {% endif %}
     </ul>
