@@ -24,6 +24,26 @@ async function initMap() {
     const message = document.getElementById("search-message");
     const coordinates = document.getElementById("coordinates");
     const infoWindow = new InfoWindow();
+        // --- Shiriti poshte hartes ---
+    const bar = document.getElementById("property-bar");
+    const barAddress = document.getElementById("property-bar-address");
+    const barCoords = document.getElementById("property-bar-coords");
+
+    function showBar() {
+        const lat = typeof marker.position.lat === "function" ? marker.position.lat() : marker.position.lat;
+        const lng = typeof marker.position.lng === "function" ? marker.position.lng() : marker.position.lng;
+        barAddress.textContent = currentAddress;
+        barCoords.textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)} · Not registered yet`;
+        bar.hidden = false;
+    }
+
+    function hideBar() {
+        bar.hidden = true;
+    }
+
+    document.getElementById("property-bar-close").addEventListener("click", hideBar);
+
+    
 
     let marker = null;          // nje pin i vetem
     let currentAddress = "";    // adresa qe shfaqet kur klikohet pini
@@ -54,18 +74,15 @@ async function initMap() {
                 gmpDraggable: true          // perdoruesi mund ta levize
             });
 
-            // Klik ne pin: shfaq adresen
+                        // Klik ne pin: shfaq shiritin poshte
             marker.addListener("click", () => {
-                const content = document.createElement("div");
-                content.textContent = currentAddress;
-                content.style.color = "#10232a";
-                infoWindow.setContent(content);
-                infoWindow.open({ map, anchor: marker });
+                showBar();
             });
 
             // Pini u levize me dore
             marker.addListener("dragend", () => {
                 infoWindow.close();
+                                hideBar();
                 showCoordinates(marker.position);
                 if (!currentAddress.endsWith("(pin moved manually)")) {
                     currentAddress += " (pin moved manually)";
@@ -88,9 +105,12 @@ async function initMap() {
     });
     autocomplete.placeholder = "Search address, e.g. 188 Isa Kastrati, Prishtina";
     document.getElementById("search-box").appendChild(autocomplete);
+        // sapo fillon me shkru adrese te re, hiqe shiritin poshte
+    autocomplete.addEventListener("input", hideBar);
 
     // Kur zgjidhet nje adrese nga sugjerimet
     async function handlePlace(place) {
+        hideBar();
         showMessage("Loading location...");
 
         try {
