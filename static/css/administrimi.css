@@ -1,0 +1,1189 @@
+/* ===== administrimi: faqet e adminit + faqja Help ===== */
+
+/* sfondi bezh i command centre */
+.admin-body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(160deg, #F7F3F0 0%, #EFE9E4 55%, #E6DCD5 100%);
+    background-attachment: fixed;
+    color: #161616;
+}
+
+/* kartat e bardha "glass" */
+.glass,
+.panel {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid #D3C3B9;
+    border-radius: 16px;
+    box-shadow: 0 6px 24px rgba(16, 35, 42, 0.06);
+    backdrop-filter: blur(8px);
+}
+
+/* ----- shiriti nalt ----- */
+.top {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 28px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 18px 10px 10px;
+    color: #10232A;
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-decoration: none;
+}
+
+.brand-logo {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #10232A;
+    color: #D3C3B9;
+    font-size: 0.95rem;
+}
+
+.search {
+    flex: 1;
+    display: flex;
+    padding: 0 18px;
+}
+
+.search input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 14px 0;
+    font: inherit;
+    color: #161616;
+    outline: none;
+}
+
+.search input::placeholder {
+    color: #A79E9C;
+}
+
+/* menyja */
+.menu-wrap {
+    position: relative;
+}
+
+.menu-btn {
+    list-style: none;
+    cursor: pointer;
+    padding: 13px 20px;
+    font-weight: 700;
+    color: #10232A;
+    user-select: none;
+}
+
+/* hjek shigjeten e details */
+.menu-btn::-webkit-details-marker {
+    display: none;
+}
+
+.menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    width: 240px;
+    padding: 8px;
+    background: #FFFFFF;
+    z-index: 20;
+}
+
+.menu a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: #10232A;
+    text-decoration: none;
+}
+
+.menu a:hover {
+    background: #F7F3F0;
+}
+
+.menu-count {
+    background: #B58863;
+    color: #FFFFFF;
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.sep {
+    height: 1px;
+    background: #D3C3B9;
+    margin: 6px 4px;
+}
+
+.menu-email {
+    margin: 6px 12px;
+    font-size: 0.85rem;
+    color: #3D4D55;
+    word-break: break-all;
+}
+
+.menu-logout {
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    font: inherit;
+    color: #10232A;
+    cursor: pointer;
+}
+
+.menu-logout:hover {
+    background: #EFE9E4;
+}
+
+/* ----- permbajtja ----- */
+.admin-main {
+    padding: 8px 40px 48px;
+}
+
+.admin-head h1 {
+    margin: 12px 0 4px;
+    color: #10232A;
+}
+
+.admin-sub {
+    margin: 0 0 20px;
+    color: #3D4D55;
+}
+
+.panel {
+    padding: 20px;
+    margin-bottom: 16px;
+}
+
+.panel-title {
+    margin: 0 0 12px;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #B58863;
+}
+
+.admin-link {
+    color: #3D4D55;
+    font-weight: 600;
+}
+
+.admin-link:hover {
+    color: #B58863;
+}
+
+/* butonat */
+.admin-btn {
+    display: inline-block;
+    padding: 11px 20px;
+    border: none;
+    border-radius: 10px;
+    background: #10232A;
+    color: #FFFFFF;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.admin-btn:hover {
+    background: #3D4D55;
+}
+
+.admin-btn.small {
+    padding: 7px 14px;
+    font-size: 0.9rem;
+}
+
+.admin-btn.ghost {
+    background: transparent;
+    color: #10232A;
+    border: 1px solid #D3C3B9;
+}
+
+.admin-btn.ghost:hover {
+    background: #EFE9E4;
+}
+
+/* KPI kartat ne overview/ njejt si ne mockup */
+.kpi-grid {
+    display: grid;
+    /* krejt kartat sa njena tjetra */
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+}
+
+.kpi-card {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 16px;
+    /* e mshel glass/panel qe mos me dal e bardh */
+    background: #F7F3F0;
+    border: 1px solid #D3C3B9;
+    border-radius: 24px;
+    box-shadow: none;
+    backdrop-filter: none;
+    color: #10232A;
+    text-decoration: none;
+}
+
+.kpi-card:hover {
+    border-color: #B58863;
+}
+
+.kpi-label {
+    margin: 0;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #3D4D55;
+}
+
+.kpi-number {
+    font-size: 28px;
+    font-weight: bold;
+    color: #10232A;
+}
+
+/* karta me 2 numra (psh 193 - 59) vija n mes */
+.kpi-split {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+}
+
+.kpi-split .line {
+    width: 1px;
+    align-self: stretch;
+    background: #D3C3B9;
+}
+
+.kpi-small {
+    font-size: 12px;
+    color: #3D4D55;
+}
+/* ----- lista e qytetareve ----- */
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.filter-bar input,
+.filter-bar select {
+    padding: 10px 12px;
+    border: 1px solid #D3C3B9;
+    border-radius: 10px;
+    background: #FFFFFF;
+    font: inherit;
+}
+
+.filter-bar input[type="search"] {
+    flex: 1;
+    min-width: 220px;
+}
+
+.table-wrap {
+    overflow-x: auto;
+    padding: 0;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid #EFE9E4;
+    white-space: nowrap;
+}
+
+.admin-table th {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #A79E9C;
+}
+
+.admin-table tbody tr:hover {
+    background: #F7F3F0;
+}
+
+.admin-table a {
+    color: #10232A;
+    font-weight: 600;
+}
+
+.empty {
+    color: #A79E9C;
+    text-align: center;
+}
+
+.role-chip {
+    display: inline-block;
+    padding: 2px 10px;
+    margin-right: 6px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.role-admin {
+    background: #10232A;
+    color: #FFFFFF;
+}
+
+.role-citizen {
+    background: #EFE9E4;
+    color: #3D4D55;
+}
+
+/* ----- detajet e personit ----- */
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+.info-list {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 16px;
+    margin: 0;
+}
+
+.info-list dt {
+    color: #A79E9C;
+}
+
+.info-list dd {
+    margin: 0;
+    color: #161616;
+}
+
+/* ----- help requests te admini ----- */
+.chips {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.chip {
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid #D3C3B9;
+    background: rgba(255, 255, 255, 0.72);
+    color: #3D4D55;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.chip.active {
+    background: #10232A;
+    border-color: #10232A;
+    color: #FFFFFF;
+}
+
+.help-item {
+    border-left: 5px solid #A79E9C;
+}
+
+/* ngjyra e vijes sipas statusit */
+.help-item.status-open {
+    border-left-color: #B58863;
+}
+
+.help-item.status-answered {
+    border-left-color: #3D4D55;
+}
+
+.help-item-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.help-item-top a {
+    color: #3D4D55;
+}
+
+.status-chip {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: #EFE9E4;
+    color: #3D4D55;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.help-meta {
+    margin: 6px 0 10px;
+    color: #A79E9C;
+    font-size: 0.9rem;
+}
+
+.help-message {
+    margin: 0 0 14px;
+    line-height: 1.5;
+}
+
+.help-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.help-actions form {
+    display: flex;
+    gap: 8px;
+}
+
+/* ----- faqja publike Help ----- */
+.help-page {
+    display: flex;
+    justify-content: center;
+    padding: 48px 20px;
+}
+
+.help-card {
+    width: 100%;
+    max-width: 560px;
+    padding: 32px;
+    background: #FFFFFF;
+    border: 1px solid #D3C3B9;
+    border-radius: 16px;
+}
+
+.help-card h1 {
+    margin: 4px 0 8px;
+    color: #10232A;
+}
+
+.help-tag {
+    margin: 0;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    color: #B58863;
+    font-weight: 700;
+}
+
+.help-sub {
+    margin: 0 0 20px;
+    color: #3D4D55;
+}
+
+.help-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.help-field label {
+    font-weight: 600;
+    color: #10232A;
+}
+
+.help-field input,
+.help-field select,
+.help-field textarea {
+    padding: 11px 12px;
+    border: 1px solid #D3C3B9;
+    border-radius: 10px;
+    background: #F7F3F0;
+    font: inherit;
+    color: #161616;
+}
+
+.help-field textarea {
+    resize: vertical;
+}
+
+.help-field.has-error input,
+.help-field.has-error select,
+.help-field.has-error textarea {
+    border-color: #C0392B;
+}
+
+.help-note {
+    font-size: 0.85rem;
+    color: #A79E9C;
+}
+
+.help-after {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+/* ----- filtrat me date + faqet ----- */
+.date-filter {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #3D4D55;
+    font-size: 0.9rem;
+}
+
+/* llogarit e deaktivizuara dalin ma zbeht */
+.admin-table tr.row-off td {
+    color: #A79E9C;
+}
+
+.pager {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    color: #3D4D55;
+}
+
+/* ----- rolet + te dhenat e fshehura ----- */
+.role-supervisor {
+    background: #B58863;
+    color: #FFFFFF;
+}
+
+.role-main {
+    background: #FFFFFF;
+    color: #B58863;
+    border: 1px solid #B58863;
+}
+
+/* numrat me pika, qe mos me u lexu krejt */
+.masked {
+    color: #3D4D55;
+    letter-spacing: 0.05em;
+}
+
+/* gabimet ne formen Help (style.css i ka veq per login/sign up) */
+.help-card .errorlist {
+    list-style: none;
+    margin-top: 4px;
+    color: #C0392B;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.help-card .errorlist.nonfield {
+    margin-bottom: 18px;
+    padding: 10px 14px;
+    border-left: 4px solid #C0392B;
+    background-color: #F7F3F0;
+}
+
+
+
+/* ===== help requests: lista + kerkesa e hapur ===== */
+.help-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.help-pill {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid #B58863;
+    background: #F7F3F0;
+    font-size: 13px;
+    color: #10232A;
+}
+
+.admin-alert {
+    padding: 10px 14px;
+    border-left: 4px solid #C0392B;
+    background: #F7F3F0;
+    color: #C0392B;
+    font-weight: bold;
+}
+
+.help-layout {
+    display: grid;
+    grid-template-columns: 520px 1fr;
+    gap: 18px;
+    align-items: start;
+}
+
+.help-listbox,
+.help-open {
+    padding: 0;
+    overflow: hidden;
+}
+
+/* search + butoni i filtrave */
+.help-search {
+    display: flex;
+    gap: 8px;
+    padding: 14px 16px 8px;
+}
+
+.help-search input[type="search"] {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid #D3C3B9;
+    border-radius: 14px;
+    background: #FFFFFF;
+    font: inherit;
+}
+
+.filter-wrap {
+    position: relative;
+}
+
+.filter-btn {
+    list-style: none;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid #D3C3B9;
+    border-radius: 14px;
+    background: #FFFFFF;
+    color: #3D4D55;
+    cursor: pointer;
+}
+
+.filter-btn::-webkit-details-marker {
+    display: none;
+}
+
+.filter-btn.on,
+.filter-wrap[open] .filter-btn {
+    background: #10232A;
+    border-color: #10232A;
+    color: #FFFFFF;
+}
+
+.filter-count {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #B58863;
+    color: #10232A;
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 18px;
+}
+
+.filter-pop {
+    position: absolute;
+    right: 0;
+    top: 50px;
+    z-index: 10;
+    width: 340px;
+    padding: 16px;
+    border: 1px solid #D3C3B9;
+    border-radius: 20px;
+    background: #F7F3F0;
+    box-shadow: 0 12px 30px rgba(16, 35, 42, 0.18);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* radio buttonat dalin si chips */
+.opt input {
+    display: none;
+}
+
+.opt span {
+    display: inline-block;
+    padding: 6px 12px;
+    border: 1px solid #D3C3B9;
+    border-radius: 999px;
+    background: #FFFFFF;
+    font-size: 13px;
+    font-weight: bold;
+    color: #10232A;
+    cursor: pointer;
+}
+
+.opt input:checked + span {
+    background: #10232A;
+    border-color: #10232A;
+    color: #FFFFFF;
+}
+
+.help-showing {
+    margin: 0;
+    padding: 0 18px 10px;
+    border-bottom: 1px solid #D3C3B9;
+    font-size: 12px;
+    color: #3D4D55;
+}
+
+.help-showing a {
+    color: #B58863;
+    font-weight: bold;
+}
+
+/* rreshtat e listes */
+.help-row {
+    display: grid;
+    grid-template-columns: 12px 1fr auto;
+    gap: 12px;
+    padding: 13px 18px;
+    border-bottom: 1px solid #EFE9E4;
+    color: #10232A;
+    text-decoration: none;
+}
+
+.help-row:hover {
+    background: #EFE9E4;
+}
+
+.help-row.active {
+    background: #EFE9E4;
+    box-shadow: inset 4px 0 0 #B58863;
+}
+
+.help-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.help-row-main small {
+    color: #3D4D55;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.help-row-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    color: #3D4D55;
+}
+
+.who-free {
+    color: #B58863;
+}
+
+/* ngjyrat sipas gjendjes */
+.dot {
+    width: 10px;
+    height: 10px;
+    margin-top: 4px;
+    border-radius: 50%;
+}
+
+.state-chip {
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.state-open { background: #B58863; color: #10232A; }
+.state-taken { background: #D3C3B9; color: #10232A; }
+.state-escalated { background: #10232A; color: #FFFFFF; }
+.state-answered { background: #3D4D55; color: #FFFFFF; }
+.state-closed { background: #FFFFFF; color: #A79E9C; border: 1px solid #D3C3B9; }
+.state-spam { background: #EFE9E4; color: #A79E9C; }
+
+/* kerkesa e hapur, si email */
+.help-open {
+    padding: 26px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.help-subject {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.help-subject h2 {
+    margin: 0;
+    font-size: 24px;
+    color: #10232A;
+}
+
+.help-subject-side {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: #3D4D55;
+    white-space: nowrap;
+}
+
+.help-sender {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #D3C3B9;
+}
+
+.muted {
+    color: #A79E9C;
+    font-size: 13px;
+}
+
+.help-body {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+.help-history {
+    margin: 0;
+    font-size: 12px;
+    color: #A79E9C;
+}
+
+.help-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.help-buttons .spacer {
+    flex: 1;
+}
+
+.admin-btn.caramel {
+    background: #B58863;
+    color: #10232A;
+}
+
+/* butoni i kuq, qe dallon */
+.btn-danger {
+    padding: 11px 18px;
+    border: 2px solid #C0392B;
+    border-radius: 10px;
+    background: #FFFFFF;
+    color: #C0392B;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.btn-danger:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* lista "Assign to" */
+.pick {
+    position: relative;
+}
+
+.pick summary {
+    list-style: none;
+}
+
+.pick summary::-webkit-details-marker {
+    display: none;
+}
+
+.pick-list {
+    position: absolute;
+    bottom: 50px;
+    left: 0;
+    z-index: 10;
+    width: 260px;
+    padding: 6px;
+    border: 1px solid #D3C3B9;
+    border-radius: 14px;
+    background: #FFFFFF;
+    box-shadow: 0 12px 30px rgba(16, 35, 42, 0.18);
+}
+
+.pick-row {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: 9px 10px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    font: inherit;
+    color: #10232A;
+    cursor: pointer;
+}
+
+.pick-row:hover {
+    background: #EFE9E4;
+}
+
+
+/* ===== lista e qytetareve ===== */
+.cit-box-wrap {
+    padding: 0;
+    margin-top: 16px;
+    overflow: visible;
+}
+
+.sort-btn {
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    border: 1px solid #D3C3B9;
+    border-radius: 14px;
+    background: #FFFFFF;
+    color: #10232A;
+    font-size: 13px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.date-in {
+    padding: 6px 8px;
+    border: 1px solid #D3C3B9;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 13px;
+}
+
+.cit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 14px 14px;
+}
+
+/* rreshti si bar i rrumbullakt, kolonat njejt me titujt */
+.cit-row {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1.5fr 1fr 1fr 0.7fr 0.8fr 70px;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 14px 10px 16px;
+    border: 1px solid #D3C3B9;
+    border-radius: 14px;
+    background: #EFE9E4;
+    color: #161616;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+a.cit-row:hover {
+    background: #FFFFFF;
+}
+
+.cit-row.open {
+    background: #FFFFFF;
+    box-shadow: inset 4px 0 0 #B58863;
+    border-radius: 14px 14px 0 0;
+}
+
+.cit-row.off {
+    color: #A79E9C;
+}
+
+.cit-head {
+    margin: 10px 14px 0;
+    padding: 4px 16px;
+    border: none;
+    background: transparent;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #3D4D55;
+}
+
+.mono {
+    font-family: monospace;
+    color: #3D4D55;
+}
+
+.cut {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cit-arrow {
+    justify-self: end;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #D3C3B9;
+    border-radius: 11px;
+    background: #F7F3F0;
+    color: #10232A;
+}
+
+.btn-danger.small {
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+/* pjesa qe hapet poshte rreshtit */
+.cit-open {
+    margin-top: -6px;
+    border: 1px solid #D3C3B9;
+    border-top: none;
+    border-radius: 0 0 16px 16px;
+    background: #FFFFFF;
+}
+
+.cit-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 8px 14px 0;
+    border-bottom: 1px solid #EFE9E4;
+}
+
+.cit-tabs a {
+    padding: 9px 14px;
+    border-bottom: 2px solid transparent;
+    color: #A79E9C;
+    font-size: 13px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.cit-tabs a.on {
+    border-bottom-color: #B58863;
+    color: #10232A;
+}
+
+.cit-tab-body {
+    padding: 14px 18px;
+}
+
+.cit-boxes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.cit-box {
+    padding: 10px 14px 6px;
+    border: 1px solid #D3C3B9;
+    border-radius: 14px;
+    background: #F7F3F0;
+    box-shadow: inset 0 3px 0 #B58863;
+}
+
+.cit-box.navy {
+    box-shadow: inset 0 3px 0 #10232A;
+}
+
+.cit-box.slate {
+    box-shadow: inset 0 3px 0 #3D4D55;
+}
+
+.cit-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 0;
+    border-top: 1px solid #EFE9E4;
+    font-size: 13px;
+}
+
+.cit-line span:first-child {
+    color: #3D4D55;
+}
+
+.cit-empty {
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px dashed #B58863;
+    border-radius: 12px;
+    background: #F7F3F0;
+}
+
+.cit-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px;
+    border-top: 1px solid #EFE9E4;
+    background: #F7F3F0;
+    border-radius: 0 0 16px 16px;
+}
+
+.cit-foot .spacer {
+    flex: 1;
+}
+
+
+
+/* ===== rregullimet e listes se qytetareve ===== */
+
+/* titulli ma larg navbarit */
+.admin-head h1 {
+    margin-top: 28px;
+}
+
+/* kutia e madhe si karta n'mockup, jo glass e bardh */
+.cit-box-wrap {
+    background: #F7F3F0;
+    border: 1px solid #D3C3B9;
+    border-radius: 24px;
+    box-shadow: none;
+    backdrop-filter: none;
+}
+
+/* krejt rreshtat e njejt lartesi */
+.cit-row {
+    min-height: 48px;
+    box-sizing: border-box;
+}
+
+/* chip citizen me u pa, jo njejt me rreshtin */
+.role-citizen {
+    background: #FFFFFF;
+    color: #3D4D55;
+    border: 1px solid #D3C3B9;
+}
+
+.role-chip {
+    margin-right: 0;
+    white-space: nowrap;
+}
+
+/* numrat e fshehur ma t'qart */
+.masked {
+    letter-spacing: 0.02em;
+}
