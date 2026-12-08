@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Help · Population Registry{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/administrimi.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="help-page">
+    <div class="help-card">
+
+        {% if sent %}
+            <!-- mesazhi u qu -->
+            <p class="help-tag">MESSAGE SENT</p>
+            <h1>Thanks, we got it.</h1>
+            <p class="help-sub">We'll answer you by email, Monday to Friday, 08:00 to 16:00.</p>
+            <div class="help-after">
+                <a href="{% url 'home' %}" class="admin-btn">Back to home</a>
+                <a href="{% url 'help' %}" class="admin-link">Send another message</a>
+            </div>
+        {% else %}
+            <p class="help-tag">HELP</p>
+            <h1>How can we help?</h1>
+            <p class="help-sub">Tell us what went wrong and leave your email. You don't need to log in.</p>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+
+                {% for field in form %}
+                <div class="help-field{% if field.errors %} has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {{ field.errors }}
+                </div>
+                {% endfor %}
+
+                <p class="help-note">Never send your password. We will never ask for it.</p>
+                <button type="submit" class="admin-btn">Send message</button>
+            </form>
+        {% endif %}
+
+    </div>
+</section>
+{% endblock %}
