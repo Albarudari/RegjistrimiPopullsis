@@ -1,0 +1,63 @@
+<!-- rreshti i hapur i supervizorit, me tabs -->
+<div class="cit-open">
+    <div class="cit-tabs">
+        <a href="{% querystring tab='account' %}" class="{% if tab == 'account' %}on{% endif %}">Account</a>
+        <a href="{% querystring tab='household' %}" class="{% if tab == 'household' %}on{% endif %}">Household</a>
+        <a href="{% querystring tab='history' %}" class="{% if tab == 'history' %}on{% endif %}">History</a>
+    </div>
+
+    <div class="cit-tab-body">
+    {% if tab == "account" %}
+        <div class="cit-boxes">
+            <div class="cit-box navy">
+                <p class="kpi-label">Identity</p>
+                <div class="cit-line"><span>Type</span><span>{% if open_person.citizenship_type == "foreign" %}Foreign{% else %}Kosovo{% endif %}</span></div>
+                <div class="cit-line"><span>Personal no.</span><span class="mono">{{ open_person.personal_id|default:"—" }}</span></div>
+                <!-- keto i kan veq te huajt -->
+                {% if open_person.citizenship_type == "foreign" %}
+                    <div class="cit-line"><span>Passport</span><span class="mono">{{ open_person.passport_number|default:"—" }}</span></div>
+                    <div class="cit-line"><span>Residence permit</span><span>{{ open_person.has_residence_permit|yesno:"Yes,No" }}</span></div>
+                    <div class="cit-line"><span>Date of birth</span><span>{{ open_person.date_of_birth|date:"d.m.Y"|default:"—" }}</span></div>
+                    <div class="cit-line"><span>Citizenship</span><span>{{ open_person.citizenship.name|default:"—" }}</span></div>
+                {% endif %}
+            </div>
+            <div class="cit-box">
+                <p class="kpi-label">Contact</p>
+                <div class="cit-line"><span>Email</span><span>{{ open_person.email }}</span></div>
+                <div class="cit-line"><span>Phone</span><span class="mono">{{ open_person.phone_number|default:"—" }}</span></div>
+            </div>
+            <div class="cit-box slate">
+                <p class="kpi-label">Account</p>
+                <div class="cit-line"><span>Status</span><span>{% if open_person.is_active %}Active{% else %}Deactivated{% endif %}</span></div>
+                <div class="cit-line"><span>Joined</span><span>{{ open_person.date_joined|date:"d.m.Y" }}</span></div>
+                <div class="cit-line"><span>Last login</span><span>{{ open_person.last_login|date:"d.m.Y H:i"|default:"Never" }}</span></div>
+            </div>
+        </div>
+
+    {% elif tab == "household" %}
+        <!-- kjo mbushet kur ta kryn Gerta modelin e familjes -->
+        <p class="cit-empty">No household yet.</p>
+
+    {% else %}
+        <div class="cit-history">
+            {% for h in open_person.help_requests.all %}
+                <div class="cit-line"><span>{{ h.created_at|date:"d.m.Y" }}</span><span>Help request: {{ h.get_topic_display }} · {{ h.state_label }}</span></div>
+            {% endfor %}
+            {% if open_person.declaration_accepted_at %}
+                <div class="cit-line"><span>{{ open_person.declaration_accepted_at|date:"d.m.Y" }}</span><span>Declaration accepted</span></div>
+            {% endif %}
+            <div class="cit-line"><span>{{ open_person.date_joined|date:"d.m.Y" }}</span><span>Account created</span></div>
+        </div>
+    {% endif %}
+    </div>
+
+    <div class="cit-foot">
+        <a href="{% url 'administrimi_citizen_detail' open_person.id %}" class="admin-btn small ghost">Open full page</a>
+        <!-- keto vijn n'hapat Edit edhe Deactivate -->
+        <button type="button" class="admin-btn small" disabled>Edit details</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn-danger small" disabled>
+            {% if open_person.is_active %}Deactivate account{% else %}Reactivate account{% endif %}
+        </button>
+    </div>
+</div>
