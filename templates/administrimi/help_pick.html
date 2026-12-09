@@ -1,0 +1,14 @@
+<!-- lista e adminave per supervizorin, ma i liri i pari -->
+<details class="pick">
+    <summary class="admin-btn">{{ label }} ▾</summary>
+    <div class="pick-list">
+        {% for a in admins %}
+            <button type="submit" name="staff" value="{{ a.id }}" class="pick-row">
+                <b>{% firstof a.get_full_name a.email %}</b>
+                <small>{{ a.open_count }} open</small>
+            </button>
+        {% empty %}
+            <p class="muted">No admins yet.</p>
+        {% endfor %}
+    </div>
+</details>

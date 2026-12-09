@@ -1,0 +1,71 @@
+{% extends "administrimi/base_admin.html" %}
+
+{% block title %}{{ person.get_full_name|default:person.email }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'administrimi_citizens' %}" class="admin-link">← Back to citizens</a>
+
+<section class="admin-head">
+    <h1>{{ person.get_full_name|default:person.email }}</h1>
+    <p class="admin-sub">
+        {% for group in person.groups.all %}
+            <span class="role-chip role-{{ group.name|lower }}">{{ group.name|title }}</span>
+        {% endfor %}
+        {% if person.is_active %}Active account{% else %}Deactivated account{% endif %}
+    </p>
+</section>
+
+<div class="detail-grid">
+    <div class="panel">
+        <h2 class="panel-title">Identity</h2>
+        <dl class="info-list">
+            <dt>Type</dt>
+            <dd>{% if person.citizenship_type == "foreign" %}Foreign citizen{% else %}Kosovo citizen{% endif %}</dd>
+            <dt>Personal number</dt>
+            <dd>{{ person.personal_id|default:"—" }}</dd>
+
+            <!-- keto i kan veq te huajt -->
+            {% if person.citizenship_type == "foreign" %}
+                <dt>Residence permit</dt>
+                <dd>{{ person.has_residence_permit|yesno:"Yes,No" }}</dd>
+                <dt>Passport number</dt>
+                <dd>{{ person.passport_number|default:"—" }}</dd>
+                <dt>Parent's name</dt>
+                <dd>{{ person.parent_name|default:"—" }}</dd>
+                <dt>Place of birth</dt>
+                <dd>{{ person.place_of_birth|default:"—" }}</dd>
+                <dt>Date of birth</dt>
+                <dd>{{ person.date_of_birth|date:"d.m.Y"|default:"—" }}</dd>
+                <dt>Gender</dt>
+                <dd>{{ person.get_gender_display|default:"—" }}</dd>
+                <dt>Citizenship</dt>
+                <dd>{{ person.citizenship.name|default:"—" }}</dd>
+            {% endif %}
+        </dl>
+    </div>
+
+    <div class="panel">
+        <h2 class="panel-title">Contact</h2>
+        <dl class="info-list">
+            <dt>Email</dt>
+            <dd><a href="mailto:{{ person.email }}">{{ person.email }}</a></dd>
+            <dt>Phone</dt>
+            <dd>{{ person.phone_number|default:"—" }}</dd>
+        </dl>
+    </div>
+
+    <div class="panel">
+        <h2 class="panel-title">Account</h2>
+        <dl class="info-list">
+            <dt>Joined</dt>
+            <dd>{{ person.date_joined|date:"d.m.Y H:i" }}</dd>
+            <dt>Last login</dt>
+            <dd>{{ person.last_login|date:"d.m.Y H:i"|default:"Never" }}</dd>
+            <dt>Declaration accepted</dt>
+            <dd>{{ person.declaration_accepted_at|date:"d.m.Y H:i"|default:"—" }}</dd>
+            <dt>Help requests sent</dt>
+            <dd>{{ person.help_requests.count }}</dd>
+        </dl>
+    </div>
+</div>
+{% endblock %}

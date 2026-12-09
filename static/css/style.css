@@ -1144,3 +1144,10 @@ main.full-width {
         grid-template-columns: 1fr 1fr;
     }
 }
+
+
+
+/* linqet ne footer e marrin ngjyren e tekstit */
+.home-footer a {
+    color: inherit;
+}

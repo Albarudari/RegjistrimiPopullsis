@@ -1,0 +1,25 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Admin{% endblock %} · Population Registry</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/administrimi.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="admin-body">
+
+    <!-- i njejti navbar si n'faqet tjera, ai vet e din qfare linqesh me shfaq -->
+    {% include "navbar.html" %}
+
+    <main class="admin-main">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block scripts %}{% endblock %}
+
+</body>
+</html>
