@@ -1,0 +1,136 @@
+{% extends "regjistrimi/census_base.html" %}
+
+{% block title %}Your dwelling · {{ building.reference_number }}{% endblock %}
+
+{% block step %}
+        <div class="cs-k">STEP 2 OF 6 · R1</div>
+        <div class="cs-h">Your dwelling</div>
+        <div class="cs-s">The home where you live in this building.</div>
+
+        <!-- Pyetjet 6, 7, 8 dhe 9 -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Use</div>
+
+            <div class="cs-q">
+                <span class="cs-label"><em>6</em>Type of dwelling unit</span>
+                <div class="cs-choices">
+                    {% for radio in form.dwelling_type %}
+                        <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
+                    {% endfor %}
+                </div>
+                {{ form.dwelling_type.errors }}
+            </div>
+
+            <div class="cs-q">
+                <span class="cs-label"><em>7</em>Is it used as a usual residence?</span>
+                <div class="cs-choices">
+                    {% for radio in form.usual_residence %}
+                        <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
+                    {% endfor %}
+                </div>
+                {{ form.usual_residence.errors }}
+            </div>
+
+            <div class="cs-q">
+                <span class="cs-label"><em>8</em>Is the dwelling occupied?</span>
+                <div class="cs-choices">
+                    {% for radio in form.occupancy %}
+                        <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
+                    {% endfor %}
+                </div>
+                {{ form.occupancy.errors }}
+            </div>
+
+            <!-- shfaqet veq kur banesa osht e banuar -->
+            <div class="cs-grid3 cs-q occupied-only">
+                <div>
+                    <label class="cs-label" for="{{ form.households.id_for_label }}"><em>9</em>Households living in it</label>
+                    {{ form.households }}{{ form.households.errors }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Pyetjet 10-16, veq per banese te banuar -->
+        <div class="cs-blk occupied-only">
+            <div class="cs-blk-title">Size and utilities</div>
+
+            <div class="cs-grid3 cs-q">
+                <div>
+                    <label class="cs-label" for="{{ form.rooms.id_for_label }}"><em>10</em>Number of rooms</label>
+                    {{ form.rooms }}{{ form.rooms.errors }}
+                </div>
+                <div>
+                    <label class="cs-label" for="{{ form.floor_area.id_for_label }}"><em>11</em>Floor area (m²)</label>
+                    {{ form.floor_area }}{{ form.floor_area.errors }}
+                </div>
+                <div>
+                    <label class="cs-label" for="{{ form.ownership.id_for_label }}"><em>16</em>Ownership status</label>
+                    {{ form.ownership }}{{ form.ownership.errors }}
+                </div>
+            </div>
+
+            <div class="cs-q">
+                <span class="cs-label"><em>12</em>Water supply</span>
+                <div class="cs-choices">
+                    {% for radio in form.water_supply %}
+                        <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
+                    {% endfor %}
+                </div>
+                {{ form.water_supply.errors }}
+            </div>
+
+            <div class="cs-grid3 cs-q">
+                <div>
+                    <span class="cs-label"><em>13</em>Electricity</span>
+                    <div class="cs-choices">
+                        {% for radio in form.electricity %}
+                            <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
+                        {% endfor %}
+                    </div>
+                    {{ form.electricity.errors }}
+                </div>
+                <div style="grid-column: span 2">
+                    <span class="cs-label"><em>14</em>Sewage</span>
+                    <div class="cs-choices">
+                        {% for radio in form.sewage %}
+                            <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
+                        {% endfor %}
+                    </div>
+                    {{ form.sewage.errors }}
+                </div>
+            </div>
+
+            <div class="cs-q">
+                <span class="cs-label"><em>15</em>Heating</span>
+                <div class="cs-choices">
+                    {% for radio in form.heating %}
+                        <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
+                    {% endfor %}
+                </div>
+                {{ form.heating.errors }}
+            </div>
+        </div>
+
+        <div class="cs-foot">
+            <a class="cs-back" href="{% url 'regjistrimi_building' building.reference_number %}">&larr; The building</a>
+            <button type="submit" class="cs-btn" id="save-btn">Save and continue &rarr;</button>
+        </div>
+{% endblock %}
+
+{% block step_scripts %}
+<script>
+    // pyetjet 9-16 shfaqen veq kur banesa osht "Occupied"
+    const occupiedBlocks = document.querySelectorAll(".occupied-only");
+
+    function updateOccupied() {
+        const checked = document.querySelector('input[name="occupancy"]:checked');
+        const show = checked && checked.value === "occupied";
+        occupiedBlocks.forEach(block => block.hidden = !show);
+    }
+
+    document.querySelectorAll('input[name="occupancy"]').forEach(input => {
+        input.addEventListener("change", updateOccupied);
+    });
+    updateOccupied();
+</script>
+{% endblock %}

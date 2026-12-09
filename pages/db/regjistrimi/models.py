@@ -82,3 +82,84 @@ class Building(models.Model):
 
     def __str__(self):
         return self.reference_number or self.address
+
+
+class Dwelling(models.Model):
+    # R1 pyetja 6: lloji i njesise banesore
+    DWELLING_TYPES = [
+        ("conventional", "Conventional dwelling"),
+        ("other", "Other housing unit (e.g. basement, container)"),
+    ]
+    # pyetja 7
+    USUAL_RESIDENCE = [
+        ("yes", "Yes"),
+        ("no", "No, seasonal or secondary"),
+    ]
+    # pyetja 8
+    OCCUPIED = "occupied"
+    UNOCCUPIED = "unoccupied"
+    OCCUPANCY = [
+        (OCCUPIED, "Occupied"),
+        (UNOCCUPIED, "Unoccupied"),
+    ]
+    # pyetja 12
+    WATER_SUPPLY = [
+        ("public", "Public water network"),
+        ("well", "Own well"),
+        ("village", "Village water system"),
+        ("other", "Other"),
+        ("none", "No water supply"),
+    ]
+    # pyetja 13
+    YES_NO = [
+        ("yes", "Yes"),
+        ("no", "No"),
+    ]
+    # pyetja 14
+    SEWAGE = [
+        ("public", "Public sewer"),
+        ("septic", "Septic tank"),
+        ("none", "None"),
+    ]
+    # pyetja 15
+    HEATING = [
+        ("district", "Central (district) heating"),
+        ("own_central", "Own central heating"),
+        ("stove", "Wood or coal stove"),
+        ("electric", "Electric heaters"),
+        ("none", "No heating"),
+    ]
+    # pyetja 16
+    OWNERSHIP = [
+        ("owned", "Owned by a household member"),
+        ("rented", "Rented"),
+        ("free", "Used for free (family, friends)"),
+        ("public", "Public or social housing"),
+        ("other", "Other"),
+    ]
+
+    # nje banese per regjistrim (banesa e userit ne kete ndertese)
+    building = models.OneToOneField(Building, on_delete=models.CASCADE, related_name="dwelling")
+
+    # pyetjet 6-8 (gjithmone)
+    dwelling_type = models.CharField("Type of dwelling unit", max_length=20, choices=DWELLING_TYPES)
+    usual_residence = models.CharField("Used as a usual residence", max_length=5, choices=USUAL_RESIDENCE)
+    occupancy = models.CharField("Occupied or unoccupied", max_length=20, choices=OCCUPANCY)
+
+    # pyetjet 9-16 (veq nese banesa osht e banuar)
+    households = models.PositiveSmallIntegerField("Households living in it", null=True, blank=True,
+                                                  validators=[MinValueValidator(1), MaxValueValidator(20)])
+    rooms = models.PositiveSmallIntegerField("Number of rooms", null=True, blank=True,
+                                             validators=[MinValueValidator(1), MaxValueValidator(50)])
+    floor_area = models.PositiveIntegerField("Floor area (m²)", null=True, blank=True,
+                                             validators=[MinValueValidator(5), MaxValueValidator(2000)])
+    water_supply = models.CharField("Water supply", max_length=20, choices=WATER_SUPPLY, blank=True)
+    electricity = models.CharField("Electricity", max_length=5, choices=YES_NO, blank=True)
+    sewage = models.CharField("Sewage", max_length=20, choices=SEWAGE, blank=True)
+    heating = models.CharField("Heating", max_length=20, choices=HEATING, blank=True)
+    ownership = models.CharField("Ownership status", max_length=20, choices=OWNERSHIP, blank=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Dwelling of {self.building}"
