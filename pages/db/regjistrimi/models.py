@@ -165,81 +165,125 @@ class Building(models.Model):
 
 
 class Dwelling(models.Model):
-    # R1 pyetja 6: lloji i njesise banesore
+    # R1 1: lloji i baneses
+    HOMELESS = "homeless"
     DWELLING_TYPES = [
-        ("conventional", "Conventional dwelling"),
-        ("other", "Other housing unit (e.g. basement, container)"),
+        ("conventional", "Conventional dwelling / house"),
+        ("other_unit", "Other housing unit with at least one usual resident (former shop, tent…)"),
+        (HOMELESS, "Homeless (notify the supervisor)"),
     ]
-    # pyetja 7
-    USUAL_RESIDENCE = [
-        ("yes", "Yes"),
-        ("no", "No, seasonal or secondary"),
+
+    # R1 9: si shfrytezohet banesa
+    USAGES = [
+        ("usual_residents", "Used by one or more usual residents"),
+        ("not_covered", "Used by residents not covered by the census (diplomatic staff…)"),
+        ("temporary", "Used temporarily or as a secondary home (holidays, seasonal work…)"),
+        ("business", "Used for business (law office, doctor's practice…)"),
+        ("unoccupied", "Unoccupied (for sale, rent, demolition…)"),
+        ("same_household", "Another separate dwelling used by the same household"),
+        ("unoccupied_abroad", "Unoccupied (owners live abroad)"),
     ]
-    # pyetja 8
-    OCCUPIED = "occupied"
-    UNOCCUPIED = "unoccupied"
-    OCCUPANCY = [
-        (OCCUPIED, "Occupied"),
-        (UNOCCUPIED, "Unoccupied"),
-    ]
-    # pyetja 12
+    # veq keto dy vazhdojne me pyetjet tjera; te tjerat e mbyllin intervisten
+    LIVED_IN = ["usual_residents", "same_household"]
+
+    # R1 14
     WATER_SUPPLY = [
-        ("public", "Public water network"),
-        ("well", "Own well"),
-        ("village", "Village water system"),
-        ("other", "Other"),
+        ("public", "Public water service"),
+        ("other_sources", "Other sources"),
+        ("in_building", "Inside the building but outside the dwelling"),
+        ("outside_building", "Outside the building"),
         ("none", "No water supply"),
     ]
-    # pyetja 13
-    YES_NO = [
-        ("yes", "Yes"),
-        ("no", "No"),
+    # R1 15
+    TOILETS = [
+        ("inside", "Inside the dwelling"),
+        ("in_building", "Outside the dwelling, but in the building"),
+        ("outside_building", "Outside the building"),
+        ("none", "No flush toilet"),
     ]
-    # pyetja 14
+    # R1 16
+    BATHROOMS = [
+        ("with", "With a fixed shower or bathtub"),
+        ("without", "Without a fixed shower or bathtub"),
+    ]
+    # R1 17
     SEWAGE = [
-        ("public", "Public sewer"),
-        ("septic", "Septic tank"),
-        ("none", "None"),
+        ("public", "Sewer connected to the public system"),
+        ("private", "Sewer connected to a private system"),
+        ("other", "Other (canal, septic pit, river…)"),
+        ("none", "No sewage system"),
     ]
-    # pyetja 15
+    # R1 18
+    KITCHENS = [
+        ("kitchen", "Kitchen"),
+        ("kitchenette", "Kitchenette"),
+        ("other_room", "Cooking equipment in another room"),
+        ("none", "No kitchen or cooking equipment"),
+    ]
+    # R1 19
+    NO_HEATING = "none"
     HEATING = [
-        ("district", "Central (district) heating"),
-        ("own_central", "Own central heating"),
-        ("stove", "Wood or coal stove"),
-        ("electric", "Electric heaters"),
-        ("none", "No heating"),
+        ("public_central", "Central heating from the public system"),
+        ("own_central", "Central heating installed in the building or dwelling"),
+        ("stove", "Stove"),
+        ("inverter", "Inverter (air heat pump)"),
+        ("fireplace", "Fireplace"),
+        ("electric", "Portable electric heater"),
+        ("other", "Other"),
+        (NO_HEATING, "No heating"),
     ]
-    # pyetja 16
-    OWNERSHIP = [
-        ("owned", "Owned by a household member"),
-        ("rented", "Rented"),
-        ("free", "Used for free (family, friends)"),
-        ("public", "Public or social housing"),
+    # R1 20
+    HEATING_ENERGY = [
+        ("wood", "Wood"),
+        ("oil", "Oil, fuel oil"),
+        ("gas", "Gas"),
+        ("electricity", "Electricity"),
+        ("coal", "Coal"),
+        ("pellets", "Pellets"),
+        ("briquettes", "Briquettes"),
+        ("solar", "Solar energy"),
+        ("geothermal", "Geothermal energy"),
+        ("inverter", "Inverter (air heat pump)"),
         ("other", "Other"),
     ]
 
     # nje banese per regjistrim (banesa e userit ne kete ndertese)
     building = models.OneToOneField(Building, on_delete=models.CASCADE, related_name="dwelling")
 
-    # pyetjet 6-8 (gjithmone)
-    dwelling_type = models.CharField("Type of dwelling unit", max_length=20, choices=DWELLING_TYPES)
-    usual_residence = models.CharField("Used as a usual residence", max_length=5, choices=USUAL_RESIDENCE)
-    occupancy = models.CharField("Occupied or unoccupied", max_length=20, choices=OCCUPANCY)
+    # R1 1 dhe 9 (gjithmone)
+    dwelling_type = models.CharField("Type of dwelling / house", max_length=20, choices=DWELLING_TYPES, blank=True)
+    usage = models.CharField("How is the dwelling used?", max_length=20, choices=USAGES, blank=True)
 
-    # pyetjet 9-16 (veq nese banesa osht e banuar)
-    households = models.PositiveSmallIntegerField("Households living in it", null=True, blank=True,
+    # R1 10-13 (veq nese ka banore te zakonshem)
+    households = models.PositiveSmallIntegerField("Households in the dwelling", null=True, blank=True,
                                                   validators=[MinValueValidator(1), MaxValueValidator(20)])
+    usual_residents = models.PositiveSmallIntegerField("Usual residents in the dwelling", null=True, blank=True,
+                                                       validators=[MinValueValidator(1), MaxValueValidator(100)])
     rooms = models.PositiveSmallIntegerField("Number of rooms", null=True, blank=True,
                                              validators=[MinValueValidator(1), MaxValueValidator(50)])
-    floor_area = models.PositiveIntegerField("Floor area (m²)", null=True, blank=True,
+    floor_area = models.PositiveIntegerField("Total floor area (m²)", null=True, blank=True,
                                              validators=[MinValueValidator(5), MaxValueValidator(2000)])
-    water_supply = models.CharField("Water supply", max_length=20, choices=WATER_SUPPLY, blank=True)
-    electricity = models.CharField("Electricity", max_length=5, choices=YES_NO, blank=True)
-    sewage = models.CharField("Sewage", max_length=20, choices=SEWAGE, blank=True)
-    heating = models.CharField("Heating", max_length=20, choices=HEATING, blank=True)
-    ownership = models.CharField("Ownership status", max_length=20, choices=OWNERSHIP, blank=True)
+    has_business_rooms = models.CharField("Rooms used mainly for business?", max_length=3, choices=YES_NO, blank=True)
+    business_rooms = models.PositiveSmallIntegerField("Business rooms", null=True, blank=True,
+                                                      validators=[MinValueValidator(1), MaxValueValidator(50)])
+    business_area = models.PositiveIntegerField("Their floor area (m²)", null=True, blank=True,
+                                                validators=[MaxValueValidator(2000)])
+
+    # R1 14-20
+    water_supply = models.CharField("Main water supply", max_length=20, choices=WATER_SUPPLY, blank=True)
+    toilet = models.CharField("Flush toilet", max_length=20, choices=TOILETS, blank=True)
+    bathroom = models.CharField("Bathroom", max_length=10, choices=BATHROOMS, blank=True)
+    sewage = models.CharField("Waste water (sewage)", max_length=10, choices=SEWAGE, blank=True)
+    kitchen = models.CharField("Kitchen", max_length=20, choices=KITCHENS, blank=True)
+    heating = models.CharField("Main heating system", max_length=20, choices=HEATING, blank=True)
+    heating_energy = models.CharField("Main energy used for heating", max_length=20, choices=HEATING_ENERGY, blank=True)
 
     updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def ends_interview(self):
+        # i pastrehe, ose banese pa banore te zakonshem: s'ka hapa tjere
+        return self.dwelling_type == self.HOMELESS or (bool(self.usage) and self.usage not in self.LIVED_IN)
 
     def __str__(self):
         return f"Dwelling of {self.building}"

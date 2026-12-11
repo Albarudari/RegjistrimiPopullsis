@@ -166,57 +166,86 @@ class BuildingForm(forms.ModelForm):
 
 
 class DwellingForm(forms.ModelForm):
-    # pyetjet qe kerkohen veq kur banesa osht e banuar
-    OCCUPIED_FIELDS = ["households", "rooms", "floor_area", "water_supply",
-                       "electricity", "sewage", "heating", "ownership"]
+    # pyetjet qe kerkohen veq kur ka banore te zakonshem
+    LIVED_IN_FIELDS = [
+        "households", "usual_residents", "rooms", "floor_area", "has_business_rooms",
+        "water_supply", "toilet", "bathroom", "sewage", "kitchen", "heating",
+    ]
+    NUMBER_FIELDS = ["households", "usual_residents", "rooms", "floor_area", "business_rooms", "business_area"]
 
     class Meta:
         model = Dwelling
         fields = [
-            "dwelling_type", "usual_residence", "occupancy",
-            "households", "rooms", "floor_area",
-            "water_supply", "electricity", "sewage", "heating", "ownership",
+            "dwelling_type", "usage",
+            "households", "usual_residents",
+            "rooms", "floor_area", "has_business_rooms", "business_rooms", "business_area",
+            "water_supply", "toilet", "bathroom", "sewage", "kitchen",
+            "heating", "heating_energy",
         ]
         widgets = {
             "dwelling_type": forms.RadioSelect(),
-            "usual_residence": forms.RadioSelect(),
-            "occupancy": forms.RadioSelect(),
+            "usage": forms.RadioSelect(),
+            "has_business_rooms": forms.RadioSelect(),
             "water_supply": forms.RadioSelect(),
-            "electricity": forms.RadioSelect(),
+            "toilet": forms.RadioSelect(),
+            "bathroom": forms.RadioSelect(),
             "sewage": forms.RadioSelect(),
+            "kitchen": forms.RadioSelect(),
             "heating": forms.RadioSelect(),
-            "households": forms.NumberInput(attrs={"min": 1}),
-            "rooms": forms.NumberInput(attrs={"min": 1, "placeholder": "4"}),
-            "floor_area": forms.NumberInput(attrs={"min": 5, "placeholder": "110"}),
+            "heating_energy": forms.RadioSelect(),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
         # pa opsionin "---------" te radio butonat
-        self.fields["dwelling_type"].choices = Dwelling.DWELLING_TYPES
-        self.fields["usual_residence"].choices = Dwelling.USUAL_RESIDENCE
-        self.fields["occupancy"].choices = Dwelling.OCCUPANCY
-        self.fields["water_supply"].choices = Dwelling.WATER_SUPPLY
-        self.fields["electricity"].choices = Dwelling.YES_NO
-        self.fields["sewage"].choices = Dwelling.SEWAGE
-        self.fields["heating"].choices = Dwelling.HEATING
-        self.fields["ownership"].choices = [("", "Choose...")] + Dwelling.OWNERSHIP
+        for name, field in self.fields.items():
+            if isinstance(field.widget, forms.RadioSelect):
+                field.choices = [c for c in field.choices if c[0] != ""]
+
+        self.fields["dwelling_type"].required = True
+        self.fields["households"].widget.attrs["placeholder"] = "1"
+        self.fields["usual_residents"].widget.attrs["placeholder"] = "3"
+        self.fields["rooms"].widget.attrs["placeholder"] = "4"
+        self.fields["floor_area"].widget.attrs["placeholder"] = "110"
+
+    def require(self, cleaned, names):
+        # mesazh i njejte per krejt pyetjet e detyrueshme
+        for name in names:
+            if cleaned.get(name) in (None, ""):
+                self.add_error(name, "Please answer this question.")
+
+    def clear(self, cleaned, names):
+        # i fshin pergjigjet qe s'vlejne me (numrat None, tjerat "")
+        for name in names:
+            cleaned[name] = None if name in self.NUMBER_FIELDS else ""
 
     def clean(self):
         cleaned = super().clean()
 
-        if cleaned.get("occupancy") == Dwelling.OCCUPIED:
-            # e banuar: pyetjet 9-16 jane te detyrueshme
-            for name in self.OCCUPIED_FIELDS:
-                if not cleaned.get(name):
-                    self.add_error(name, "Please answer this question.")
+        # i pastrehe: s'ka pyetje tjera
+        if cleaned.get("dwelling_type") == Dwelling.HOMELESS:
+            self.clear(cleaned, ["usage", "business_rooms", "business_area", "heating_energy"] + self.LIVED_IN_FIELDS)
+            return cleaned
+
+        self.require(cleaned, ["usage"])
+
+        if cleaned.get("usage") in Dwelling.LIVED_IN:
+            # ka banore te zakonshem: pyetjet 10-19 jane te detyrueshme
+            self.require(cleaned, self.LIVED_IN_FIELDS)
+
+            if cleaned.get("has_business_rooms") == "yes":
+                self.require(cleaned, ["business_rooms", "business_area"])
+            else:
+                self.clear(cleaned, ["business_rooms", "business_area"])
+
+            # pyetja 20 veq nese ka ngrohje
+            if cleaned.get("heating") and cleaned.get("heating") != Dwelling.NO_HEATING:
+                self.require(cleaned, ["heating_energy"])
+            else:
+                self.clear(cleaned, ["heating_energy"])
         else:
-            # e pabanuar: i fshijme pergjigjet e vjetra
-            for name in self.OCCUPIED_FIELDS:
-                if name in ["households", "rooms", "floor_area"]:
-                    cleaned[name] = None
-                else:
-                    cleaned[name] = ""
+            # pa banore te zakonshem: intervista mbaron ketu
+            self.clear(cleaned, ["business_rooms", "business_area", "heating_energy"] + self.LIVED_IN_FIELDS)
 
         return cleaned

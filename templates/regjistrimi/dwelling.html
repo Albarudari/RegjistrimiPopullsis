@@ -3,112 +3,119 @@
 {% block title %}Your dwelling · {{ building.reference_number }}{% endblock %}
 
 {% block step %}
-        <div class="cs-k">STEP 2 OF 6 · R1</div>
+        <div class="cs-k">STEP 2</div>
         <div class="cs-h">Your dwelling</div>
         <div class="cs-s">The home where you live in this building.</div>
 
-        <!-- Pyetjet 6, 7, 8 dhe 9 -->
+        <!-- Lloji dhe shfrytezimi -->
         <div class="cs-blk">
             <div class="cs-blk-title">Use</div>
 
             <div class="cs-q">
-                <span class="cs-label"><em>6</em>Type of dwelling unit</span>
-                <div class="cs-choices">
-                    {% for radio in form.dwelling_type %}
-                        <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
-                    {% endfor %}
-                </div>
-                {{ form.dwelling_type.errors }}
+                <span class="cs-label">Type of dwelling / house</span>
+                {% include "regjistrimi/_chips.html" with field=form.dwelling_type %}
             </div>
 
-            <div class="cs-q">
-                <span class="cs-label"><em>7</em>Is it used as a usual residence?</span>
-                <div class="cs-choices">
-                    {% for radio in form.usual_residence %}
-                        <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
-                    {% endfor %}
-                </div>
-                {{ form.usual_residence.errors }}
-            </div>
+            <p class="cs-stop" data-show="dwelling_type=homeless">Homeless: please notify the supervisor. The questionnaire ends here.</p>
 
-            <div class="cs-q">
-                <span class="cs-label"><em>8</em>Is the dwelling occupied?</span>
-                <div class="cs-choices">
-                    {% for radio in form.occupancy %}
-                        <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
-                    {% endfor %}
+            <div data-show="dwelling_type=conventional,other_unit">
+                <div class="cs-q">
+                    <span class="cs-label">How is the dwelling used?</span>
+                    {% include "regjistrimi/_chips.html" with field=form.usage %}
                 </div>
-                {{ form.occupancy.errors }}
-            </div>
 
-            <!-- shfaqet veq kur banesa osht e banuar -->
-            <div class="cs-grid3 cs-q occupied-only">
-                <div>
-                    <label class="cs-label" for="{{ form.households.id_for_label }}"><em>9</em>Households living in it</label>
-                    {{ form.households }}{{ form.households.errors }}
+                <p class="cs-stop" data-show="usage=not_covered,temporary,business,unoccupied,unoccupied_abroad">This dwelling has no usual residents, so the interview ends here.</p>
+
+                <div class="cs-grid3 cs-q" data-show="usage=usual_residents,same_household">
+                    <div>
+                        <label class="cs-label" for="{{ form.households.id_for_label }}">Households in the dwelling</label>
+                        {{ form.households }}{{ form.households.errors }}
+                    </div>
+                    <div>
+                        <label class="cs-label" for="{{ form.usual_residents.id_for_label }}">Usual residents in the dwelling</label>
+                        {{ form.usual_residents }}{{ form.usual_residents.errors }}
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- Pyetjet 10-16, veq per banese te banuar -->
-        <div class="cs-blk occupied-only">
-            <div class="cs-blk-title">Size and utilities</div>
+        <!-- Pjesa tjeter: veq kur ka banore te zakonshem -->
+        <div data-show="dwelling_type=conventional,other_unit">
+        <div data-show="usage=usual_residents,same_household">
 
-            <div class="cs-grid3 cs-q">
-                <div>
-                    <label class="cs-label" for="{{ form.rooms.id_for_label }}"><em>10</em>Number of rooms</label>
-                    {{ form.rooms }}{{ form.rooms.errors }}
-                </div>
-                <div>
-                    <label class="cs-label" for="{{ form.floor_area.id_for_label }}"><em>11</em>Floor area (m²)</label>
-                    {{ form.floor_area }}{{ form.floor_area.errors }}
-                </div>
-                <div>
-                    <label class="cs-label" for="{{ form.ownership.id_for_label }}"><em>16</em>Ownership status</label>
-                    {{ form.ownership }}{{ form.ownership.errors }}
-                </div>
-            </div>
+            <!-- Dhomat -->
+            <div class="cs-blk">
+                <div class="cs-blk-title">Rooms</div>
 
-            <div class="cs-q">
-                <span class="cs-label"><em>12</em>Water supply</span>
-                <div class="cs-choices">
-                    {% for radio in form.water_supply %}
-                        <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
-                    {% endfor %}
-                </div>
-                {{ form.water_supply.errors }}
-            </div>
-
-            <div class="cs-grid3 cs-q">
-                <div>
-                    <span class="cs-label"><em>13</em>Electricity</span>
-                    <div class="cs-choices">
-                        {% for radio in form.electricity %}
-                            <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
-                        {% endfor %}
+                <div class="cs-grid3 cs-q">
+                    <div>
+                        <label class="cs-label" for="{{ form.rooms.id_for_label }}">Number of rooms <small>(incl. business rooms)</small></label>
+                        {{ form.rooms }}{{ form.rooms.errors }}
                     </div>
-                    {{ form.electricity.errors }}
-                </div>
-                <div style="grid-column: span 2">
-                    <span class="cs-label"><em>14</em>Sewage</span>
-                    <div class="cs-choices">
-                        {% for radio in form.sewage %}
-                            <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
-                        {% endfor %}
+                    <div>
+                        <label class="cs-label" for="{{ form.floor_area.id_for_label }}">Total floor area (m²) <small>(without kitchenettes, verandas, bathrooms, rooms under 4 m²)</small></label>
+                        {{ form.floor_area }}{{ form.floor_area.errors }}
                     </div>
-                    {{ form.sewage.errors }}
+                </div>
+
+                <div class="cs-q">
+                    <span class="cs-label">Are any rooms used mainly for business or professional work?</span>
+                    {% include "regjistrimi/_chips.html" with field=form.has_business_rooms %}
+                </div>
+
+                <div class="cs-grid3 cs-q" data-show="has_business_rooms=yes">
+                    <div>
+                        <label class="cs-label" for="{{ form.business_rooms.id_for_label }}">Business rooms</label>
+                        {{ form.business_rooms }}{{ form.business_rooms.errors }}
+                    </div>
+                    <div>
+                        <label class="cs-label" for="{{ form.business_area.id_for_label }}">Their floor area (m²)</label>
+                        {{ form.business_area }}{{ form.business_area.errors }}
+                    </div>
                 </div>
             </div>
 
-            <div class="cs-q">
-                <span class="cs-label"><em>15</em>Heating</span>
-                <div class="cs-choices">
-                    {% for radio in form.heating %}
-                        <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
-                    {% endfor %}
+            <!-- Uji, tualeti, kuzhina -->
+            <div class="cs-blk">
+                <div class="cs-blk-title">Water, toilet and kitchen</div>
+
+                <div class="cs-q">
+                    <span class="cs-label">Main water supply</span>
+                    {% include "regjistrimi/_chips.html" with field=form.water_supply %}
                 </div>
-                {{ form.heating.errors }}
+                <div class="cs-q">
+                    <span class="cs-label">Flush toilet</span>
+                    {% include "regjistrimi/_chips.html" with field=form.toilet %}
+                </div>
+                <div class="cs-q">
+                    <span class="cs-label">Bathroom</span>
+                    {% include "regjistrimi/_chips.html" with field=form.bathroom %}
+                </div>
+                <div class="cs-q">
+                    <span class="cs-label">Waste water (sewage)</span>
+                    {% include "regjistrimi/_chips.html" with field=form.sewage %}
+                </div>
+                <div class="cs-q">
+                    <span class="cs-label">Kitchen</span>
+                    {% include "regjistrimi/_chips.html" with field=form.kitchen %}
+                </div>
             </div>
+
+            <!-- Ngrohja -->
+            <div class="cs-blk">
+                <div class="cs-blk-title">Heating</div>
+
+                <div class="cs-q">
+                    <span class="cs-label">Main heating system</span>
+                    {% include "regjistrimi/_chips.html" with field=form.heating %}
+                </div>
+                <div class="cs-q" data-show="heating=public_central,own_central,stove,inverter,fireplace,electric,other">
+                    <span class="cs-label">Main energy used for heating</span>
+                    {% include "regjistrimi/_chips.html" with field=form.heating_energy %}
+                </div>
+            </div>
+
+        </div>
         </div>
 
         <div class="cs-foot">
@@ -119,18 +126,18 @@
 
 {% block step_scripts %}
 <script>
-    // pyetjet 9-16 shfaqen veq kur banesa osht "Occupied"
-    const occupiedBlocks = document.querySelectorAll(".occupied-only");
-
-    function updateOccupied() {
-        const checked = document.querySelector('input[name="occupancy"]:checked');
-        const show = checked && checked.value === "occupied";
-        occupiedBlocks.forEach(block => block.hidden = !show);
+    // pjeset me data-show="emri=vlera" shfaqen veq kur ajo pergjigje osht e zgjedhur
+    function updateShown() {
+        document.querySelectorAll("[data-show]").forEach(box => {
+            const [name, values] = box.dataset.show.split("=");
+            const checked = document.querySelector(`input[name="${name}"]:checked`);
+            box.hidden = !checked || !values.split(",").includes(checked.value);
+        });
     }
 
-    document.querySelectorAll('input[name="occupancy"]').forEach(input => {
-        input.addEventListener("change", updateOccupied);
+    document.querySelectorAll("#step-form input[type=radio]").forEach(input => {
+        input.addEventListener("change", updateShown);
     });
-    updateOccupied();
+    updateShown();
 </script>
 {% endblock %}
