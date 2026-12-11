@@ -1,0 +1,167 @@
+{% extends "regjistrimi/census_base.html" %}
+
+{% block title %}Your household · {{ building.reference_number }}{% endblock %}
+
+{% block extra_head %}
+{{ block.super }}
+<style>
+    /* karta per secilin anetar / vizitor */
+    .cs-row { border: 2px solid #e6dcd5; border-radius: 12px; padding: 16px 18px; margin-top: 12px; background: #fbf8f6; }
+    .cs-row-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 15px; }
+    .cs-row .cs-label { font-size: 12px; margin-bottom: 5px; }
+    .cs-removed { opacity: 0.4; }
+    .cs-remove { font-size: 14px; cursor: pointer; display: flex; gap: 6px; align-items: center; }
+    .cs-card input[type="date"] {
+        width: 100%; height: 44px; border: 2px solid #d3c3b9; border-radius: 8px;
+        padding: 0 12px; font-size: 15px; color: #10232a; background: #ffffff;
+    }
+    .cs-btn2 {
+        margin-top: 12px; background: #ffffff; color: #10232a; border: 2px solid #10232a;
+        border-radius: 8px; padding: 9px 16px; font-size: 14px; font-weight: bold; cursor: pointer;
+    }
+    .cs-btn2:hover { background: #f7f3f0; }
+    /* pajisjet: nje rresht per secilen */
+    .cs-am { display: grid; grid-template-columns: 260px 1fr; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #f0e8e2; }
+    .cs-am .cs-choice { min-height: 36px; }
+</style>
+{% endblock %}
+
+{% block step %}
+        <div class="cs-k">STEP 3</div>
+        <div class="cs-h">Your household</div>
+        <div class="cs-s">A household is the people who live together and share food and other essentials.</div>
+
+        <!-- Lista 1: anetaret -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Household members (usual residents)</div>
+            <p class="cs-hint">People who have lived here for at least 12 months, or moved in during the last 12 months and plan to stay more than a year. Include members temporarily away for less than a year. Start with the head of household.</p>
+
+            {{ members.management_form }}
+            {% if members.non_form_errors %}
+                <p class="cs-msg error">{{ members.non_form_errors|join:" " }}</p>
+            {% endif %}
+
+            <div id="members-list">
+                {% for f in members %}
+                    {% include "regjistrimi/_member.html" %}
+                {% endfor %}
+            </div>
+            <template id="members-empty">
+                {% include "regjistrimi/_member.html" with f=members.empty_form %}
+            </template>
+            <button type="button" class="cs-btn2" data-add="members">+ Add member</button>
+        </div>
+
+        <!-- Lista 2: vizitoret -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Temporarily present on census day</div>
+            <p class="cs-hint">People staying here who usually live somewhere else. They don't answer the personal questions.</p>
+
+            <div class="cs-q" style="margin-top:0">
+                <span class="cs-label">{{ form.has_visitors.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.has_visitors %}
+            </div>
+
+            <div data-show="has_visitors=yes">
+                {{ visitors.management_form }}
+                {% if visitors.non_form_errors %}
+                    <p class="cs-msg error">{{ visitors.non_form_errors|join:" " }}</p>
+                {% endif %}
+                <div id="visitors-list">
+                    {% for f in visitors %}
+                        {% include "regjistrimi/_visitor.html" %}
+                    {% endfor %}
+                </div>
+                <template id="visitors-empty">
+                    {% include "regjistrimi/_visitor.html" with f=visitors.empty_form %}
+                </template>
+                <button type="button" class="cs-btn2" data-add="visitors">+ Add visitor</button>
+            </div>
+        </div>
+
+        <!-- Pronesia -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">The dwelling and the household</div>
+
+            <div class="cs-q">
+                <span class="cs-label">{{ form.ownership.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.ownership %}
+            </div>
+
+            <div class="cs-grid4 cs-q">
+                {% include "regjistrimi/_field.html" with field=form.owner_first_name %}
+                {% include "regjistrimi/_field.html" with field=form.owner_last_name %}
+                {% include "regjistrimi/_field.html" with field=form.owner_sex %}
+            </div>
+        </div>
+
+        <!-- Pajisjet -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Does your household have…</div>
+
+            {% for f in amenities %}
+                <div class="cs-am">
+                    <span>{{ f.label }}</span>
+                    {% include "regjistrimi/_chips.html" with field=f %}
+                </div>
+                {% if f.name == "has_tv" %}
+                    <div class="cs-am" data-show="has_tv=yes">
+                        <span class="cs-s">Type of TV signal</span>
+                        {% include "regjistrimi/_chips.html" with field=form.tv_type %}
+                    </div>
+                {% endif %}
+                {% if f.name == "has_internet" %}
+                    <div class="cs-am" data-show="has_internet=yes">
+                        <span class="cs-s">Type of connection</span>
+                        {% include "regjistrimi/_chips.html" with field=form.internet_type %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <div class="cs-foot">
+            <a class="cs-back" href="{% url 'regjistrimi_dwelling' building.reference_number %}">&larr; Your dwelling</a>
+            <button type="submit" class="cs-btn" id="save-btn">Save and continue &rarr;</button>
+        </div>
+{% endblock %}
+
+{% block step_scripts %}
+<script>
+    // pjeset me data-show="emri=vlera" shfaqen veq kur ajo pergjigje osht e zgjedhur
+    // punon edhe per radio edhe per select (p.sh. "members-0-presence=absent")
+    function updateShown() {
+        document.querySelectorAll("[data-show]").forEach(box => {
+            const [name, values] = box.dataset.show.split("=");
+            const input = document.querySelector(`input[name="${name}"]:checked`) || document.querySelector(`select[name="${name}"]`);
+            box.hidden = !input || !values.split(",").includes(input.value);
+        });
+    }
+
+    // "Remove": karta zbehet (fshihet kur ruhet)
+    function updateRemoved() {
+        document.querySelectorAll('input[name$="-DELETE"]').forEach(box => {
+            box.closest(".cs-row").classList.toggle("cs-removed", box.checked);
+        });
+    }
+
+    document.addEventListener("change", () => {
+        updateShown();
+        updateRemoved();
+    });
+
+    // "+ Add member" / "+ Add visitor": shton nje karte te re
+    document.querySelectorAll("[data-add]").forEach(button => {
+        button.addEventListener("click", () => {
+            const prefix = button.dataset.add;
+            const total = document.getElementById(`id_${prefix}-TOTAL_FORMS`);
+            const html = document.getElementById(`${prefix}-empty`).innerHTML.replace(/__prefix__/g, total.value);
+            document.getElementById(`${prefix}-list`).insertAdjacentHTML("beforeend", html);
+            total.value = Number(total.value) + 1;
+            updateShown();
+        });
+    });
+
+    updateShown();
+    updateRemoved();
+</script>
+{% endblock %}

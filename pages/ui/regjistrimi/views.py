@@ -1,14 +1,15 @@
 from django.conf import settings
 from django.contrib import messages
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from pages.db.regjistrimi.models import Building, Dwelling
+from pages.db.regjistrimi.models import Building, Dwelling, Household
 from pages.login.roles import CITIZEN, role_required
 from pages.logic.regjistrimi.building_service import find_existing, start_building
 
-from .forms import BuildingForm, DwellingForm, PinForm
+from .forms import BuildingForm, DwellingForm, HouseholdForm, MemberFormSet, PinForm, VisitorFormSet
 
 
 # hapat e formularit (per listen majtas), si ne demo
@@ -39,11 +40,16 @@ def side_steps(building):
     dwelling = Dwelling.objects.filter(building=building).first()
     step2_done = private and dwelling is not None
 
+    # hapi 3 hapet veq kur banesa ka banore te zakonshem
+    step3_open = step2_done and not dwelling.ends_interview
+    step3_done = step3_open and Household.objects.filter(dwelling=dwelling).exists()
+
     links = {
         1: reverse("regjistrimi_building", args=[building.reference_number]),
         2: reverse("regjistrimi_dwelling", args=[building.reference_number]) if step1_done and private else None,
+        3: reverse("regjistrimi_household", args=[building.reference_number]) if step3_open else None,
     }
-    done = {1: step1_done, 2: step2_done}
+    done = {1: step1_done, 2: step2_done, 3: step3_done}
 
     # cilat hapa i shfaqim
     if not private:
@@ -146,9 +152,8 @@ def dwelling(request, reference):
             dwelling.save()
             if dwelling.ends_interview:
                 messages.info(request, "Saved. This dwelling has no usual residents, so the questionnaire ends here.")
-            else:
-                messages.success(request, "Step 2 saved. The household questions come next.")
-            return redirect("regjistrimi_dwelling", reference=building.reference_number)
+                return redirect("regjistrimi_dwelling", reference=building.reference_number)
+            return redirect("regjistrimi_household", reference=building.reference_number)
     else:
         form = DwellingForm(instance=dwelling)
 
@@ -157,4 +162,69 @@ def dwelling(request, reference):
         "building": building,
         "steps": side_steps(building),
         "current_step": 2,
+    })
+
+
+
+# hapi 3: ekonomia familjare (R2: Lista 1, Lista 2, pronesia, pajisjet)
+@role_required(CITIZEN)
+def household(request, reference):
+    building = get_object_or_404(Building, reference_number=reference, user=request.user)
+    dwelling = Dwelling.objects.filter(building=building).first()
+
+    # pa hapin 2, ose banese pa banore: s'ka hap 3
+    if dwelling is None or dwelling.ends_interview or building.place_kind == Building.COLLECTIVE:
+        messages.info(request, "Please finish the dwelling questions first.")
+        return redirect("regjistrimi_dwelling", reference=building.reference_number)
+
+    # nese e ka plotesu me pare, e hapim me pergjigjet e vjetra
+    household = Household.objects.filter(dwelling=dwelling).first() or Household(dwelling=dwelling)
+
+    if request.method == "POST":
+        form = HouseholdForm(request.POST, instance=household)
+        members = MemberFormSet(request.POST, instance=household, prefix="members")
+        visitors = VisitorFormSet(request.POST, instance=household, prefix="visitors")
+
+        # vizitoret kontrollohen veq nese ka vizitore
+        has_visitors = request.POST.get("has_visitors") == "yes"
+        visitors_ok = visitors.is_valid() if has_visitors else True
+
+        if form.is_valid() and members.is_valid() and visitors_ok:
+            with transaction.atomic():
+                household = form.save()
+                members.instance = household
+                members.save()
+                if has_visitors:
+                    visitors.instance = household
+                    visitors.save()
+                else:
+                    household.visitors.all().delete()
+            messages.success(request, "Step 3 saved. Agriculture comes next.")
+            return redirect("regjistrimi_household", reference=building.reference_number)
+    else:
+        form = HouseholdForm(instance=household)
+
+        # hera e pare: anetari i pare osht vete useri (kryefamiljari)
+        initial = []
+        if household.pk is None:
+            user = request.user
+            initial = [{
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "personal_id": user.personal_id or "",
+                "sex": user.gender,
+                "date_of_birth": user.date_of_birth,
+                "relation": "01",
+            }]
+        members = MemberFormSet(instance=household, prefix="members", initial=initial)
+        visitors = VisitorFormSet(instance=household, prefix="visitors")
+
+    return render(request, "regjistrimi/household.html", {
+        "form": form,
+        "members": members,
+        "visitors": visitors,
+        "amenities": [form[name] for name in HouseholdForm.AMENITY_NAMES],
+        "building": building,
+        "steps": side_steps(building),
+        "current_step": 3,
     })
