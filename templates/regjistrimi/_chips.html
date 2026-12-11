@@ -1,0 +1,7 @@
+{# radio ose checkbox butonat si karta; perdoret me: include "regjistrimi/_chips.html" with field=form.emri #}
+<div class="cs-choices">
+    {% for option in field %}
+        <label class="cs-choice" for="{{ option.id_for_label }}">{{ option.tag }}{{ option.choice_label }}</label>
+    {% endfor %}
+</div>
+{{ field.errors }}

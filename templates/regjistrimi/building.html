@@ -3,16 +3,16 @@
 {% block title %}The building · {{ building.reference_number }}{% endblock %}
 
 {% block step %}
-        <div class="cs-k">STEP 1 OF 6 · R1</div>
+        <div class="cs-k">STEP 1</div>
         <div class="cs-h">The building</div>
-        <div class="cs-s">The address and location come from your pin. Check them, then tell us about the building.</div>
+        <div class="cs-s">The address comes from your pin.</div>
 
-        <!-- Pyetjet 1 dhe 2 -->
+        <!-- Adresa -->
         <div class="cs-blk">
             <div class="cs-blk-title">Address</div>
             <div class="cs-grid4 cs-q">
                 <div>
-                    <label class="cs-label" for="{{ form.municipality.id_for_label }}"><em>1</em>Municipality</label>
+                    <label class="cs-label" for="{{ form.municipality.id_for_label }}">Municipality</label>
                     {{ form.municipality }}{{ form.municipality.errors }}
                 </div>
                 <div>
@@ -24,70 +24,158 @@
                     {{ form.street }}{{ form.street.errors }}
                 </div>
                 <div>
-                    <label class="cs-label" for="{{ form.house_number.id_for_label }}">Number</label>
+                    <label class="cs-label" for="{{ form.house_number.id_for_label }}">Building no.</label>
                     {{ form.house_number }}{{ form.house_number.errors }}
                 </div>
             </div>
-            <p class="cs-s" style="font-size:13px;margin-top:8px">Filled in from the map. Correct anything that's wrong.</p>
-
-            <div class="cs-q">
-                <span class="cs-label"><em>2</em>Location on the map</span>
-                <div class="cs-readonly">{{ building.latitude }}, {{ building.longitude }} (from your pin)</div>
+            <div class="cs-grid4 cs-q">
+                <div>
+                    <label class="cs-label" for="{{ form.entrance_number.id_for_label }}">Entrance no.</label>
+                    {{ form.entrance_number }}{{ form.entrance_number.errors }}
+                </div>
+                <div>
+                    <label class="cs-label" for="{{ form.dwelling_number.id_for_label }}">Dwelling / house no.</label>
+                    {{ form.dwelling_number }}{{ form.dwelling_number.errors }}
+                </div>
             </div>
         </div>
 
-        <!-- Pyetjet 3, 4 dhe 5 -->
+        <!-- Privat apo kolektiv -->
         <div class="cs-blk">
+            <div class="cs-blk-title">What kind of place is this?</div>
+            <p class="cs-hint">Collective = e.g. student dormitory, psychiatric hospital, orphanage, prison, hotel or camp</p>
+            {% include "regjistrimi/_chips.html" with field=form.place_kind %}
+        </div>
+
+        <!-- Ndertesa private -->
+        <div class="cs-blk" data-show="place_kind=private">
             <div class="cs-blk-title">Building</div>
 
             <div class="cs-q">
-                <span class="cs-label"><em>3</em>Type of building</span>
-                <div class="cs-choices">
-                    {% for radio in form.building_type %}
-                        <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
-                    {% endfor %}
-                </div>
-                {{ form.building_type.errors }}
+                <span class="cs-label">Is it a residential building?</span>
+                {% include "regjistrimi/_chips.html" with field=form.is_residential %}
             </div>
 
-            <div class="cs-q">
-                <span class="cs-label"><em>4</em>What is the building used for?</span>
-                <div class="cs-choices">
-                    {% for radio in form.building_use %}
-                        <label class="cs-choice" for="{{ radio.id_for_label }}">{{ radio.tag }}{{ radio.choice_label }}</label>
-                    {% endfor %}
-                </div>
-                {{ form.building_use.errors }}
+            <div class="cs-q" data-show="is_residential=residential">
+                <span class="cs-label">Type of building</span>
+                {% include "regjistrimi/_chips.html" with field=form.building_type %}
             </div>
 
             <div class="cs-grid3 cs-q">
                 <div>
-                    <label class="cs-label" for="{{ form.dwelling_units.id_for_label }}"><em>5</em>Dwelling units in the building</label>
-                    {{ form.dwelling_units }}{{ form.dwelling_units.errors }}
+                    <span class="cs-label">Is the house / dwelling legalised?</span>
+                    {% include "regjistrimi/_chips.html" with field=form.legalised %}
+                </div>
+                <div>
+                    <label class="cs-label" for="{{ form.dwellings_owned.id_for_label }}">How many dwellings for living do you own in Kosovo?</label>
+                    {{ form.dwellings_owned }}{{ form.dwellings_owned.errors }}
+                </div>
+                <div>
+                    <label class="cs-label" for="{{ form.year_built.id_for_label }}">Year the building was built</label>
+                    {{ form.year_built }}{{ form.year_built.errors }}
                 </div>
             </div>
 
-            <!-- C1/C2: shfaqet veq per banim kolektiv -->
-            <div class="cs-note" id="collective-box">
-                <div class="cs-blk-title" style="font-size:16px">Collective living quarters</div>
-                <div class="cs-grid4 cs-q">
+            <div class="cs-grid3 cs-q">
+                <div>
+                    <label class="cs-label" for="{{ form.floors.id_for_label }}">Number of floors <small>(ground floor = first floor)</small></label>
+                    {{ form.floors }}{{ form.floors.errors }}
+                </div>
+            </div>
+
+            <div class="cs-q">
+                <span class="cs-label">Material of the outside walls</span>
+                {% include "regjistrimi/_chips.html" with field=form.wall_material %}
+            </div>
+
+            <div class="cs-grid3 cs-q" data-show="wall_material=other">
+                <div>
+                    <label class="cs-label" for="{{ form.wall_material_other.id_for_label }}">Specify the material</label>
+                    {{ form.wall_material_other }}{{ form.wall_material_other.errors }}
+                </div>
+            </div>
+
+            <div class="cs-q">
+                <span class="cs-label">Does the building have… <small>(choose all that apply)</small></span>
+                <div class="cs-choices">
+                    <label class="cs-choice">{{ form.has_insulation }}Insulation</label>
+                    <label class="cs-choice">{{ form.has_facade }}Facade</label>
+                    <label class="cs-choice">{{ form.has_basement }}Basement</label>
+                    <label class="cs-choice">{{ form.has_garage }}Garage</label>
+                    <label class="cs-choice">{{ form.has_solar_panels }}Solar panels</label>
+                </div>
+            </div>
+
+            <div class="cs-grid2 cs-q">
+                <div>
+                    <span class="cs-label">Does the building have a lift?</span>
+                    {% include "regjistrimi/_chips.html" with field=form.has_lift %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Banim kolektiv (dorm, spital psikiatrik, jetimore, burg...) -->
+        <div class="cs-blk" data-show="place_kind=collective">
+            <div class="cs-blk-title">Collective living quarters</div>
+
+            <div class="cs-q">
+                <span class="cs-label">Type of collective living quarters</span>
+                {% include "regjistrimi/_chips.html" with field=form.collective_type %}
+            </div>
+
+            <div class="cs-q">
+                <span class="cs-label">Type of institution <small>(choose all that apply)</small></span>
+                {% include "regjistrimi/_chips.html" with field=form.institution_list %}
+            </div>
+
+            <div class="cs-q">
+                <span class="cs-label">Ownership of the building</span>
+                {% include "regjistrimi/_chips.html" with field=form.collective_ownership %}
+            </div>
+
+            <div class="cs-grid3 cs-q">
+                <div>
+                    <label class="cs-label" for="{{ form.collective_buildings.id_for_label }}">Number of buildings at the site</label>
+                    {{ form.collective_buildings }}{{ form.collective_buildings.errors }}
+                </div>
+                <div>
+                    <label class="cs-label" for="{{ form.private_households.id_for_label }}">Private households living here permanently</label>
+                    {{ form.private_households }}{{ form.private_households.errors }}
+                </div>
+                <div>
+                    <label class="cs-label" for="{{ form.private_household_members.id_for_label }}">Members of those private households</label>
+                    {{ form.private_household_members }}{{ form.private_household_members.errors }}
+                </div>
+            </div>
+
+            <div class="cs-q">
+                <span class="cs-label">Is there any institutional / collective household here?</span>
+                {% include "regjistrimi/_chips.html" with field=form.has_institutional %}
+            </div>
+
+            <div data-show="has_institutional=yes">
+                <div class="cs-grid3 cs-q">
                     <div>
-                        <label class="cs-label" for="{{ form.collective_name.id_for_label }}"><em>95</em>Name of the institution</label>
-                        {{ form.collective_name }}{{ form.collective_name.errors }}
+                        <label class="cs-label" for="{{ form.institutional_households.id_for_label }}">How many institutional households?</label>
+                        {{ form.institutional_households }}{{ form.institutional_households.errors }}
                     </div>
                     <div>
-                        <label class="cs-label" for="{{ form.collective_type.id_for_label }}"><em>97</em>Type</label>
-                        {{ form.collective_type }}{{ form.collective_type.errors }}
+                        <label class="cs-label" for="{{ form.institutional_residents.id_for_label }}">Total usual residents in them</label>
+                        {{ form.institutional_residents }}{{ form.institutional_residents.errors }}
                     </div>
                     <div>
-                        <label class="cs-label" for="{{ form.collective_residents.id_for_label }}"><em>98</em>People living there</label>
-                        {{ form.collective_residents }}{{ form.collective_residents.errors }}
-                    </div>
-                    <div>
-                        <label class="cs-label" for="{{ form.collective_households.id_for_label }}"><em>99</em>Collective households</label>
-                        {{ form.collective_households }}{{ form.collective_households.errors }}
+                        <label class="cs-label" for="{{ form.temporarily_present.id_for_label }}">Total temporarily present</label>
+                        {{ form.temporarily_present }}{{ form.temporarily_present.errors }}
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <!-- Ramp-a: pyetet per te dyja -->
+        <div class="cs-blk" data-show="place_kind=private,collective">
+            <div class="cs-q" style="margin-top:0">
+                <span class="cs-label">Access for people with disabilities, incl. a ramp?</span>
+                {% include "regjistrimi/_chips.html" with field=form.has_ramp %}
             </div>
         </div>
 
@@ -99,17 +187,19 @@
 
 {% block step_scripts %}
 <script>
-    // pyetjet C1/C2 shfaqen veq kur zgjidhet "Collective living quarters"
-    const collectiveBox = document.getElementById("collective-box");
-
-    function updateCollective() {
-        const checked = document.querySelector('input[name="building_type"]:checked');
-        collectiveBox.hidden = !checked || checked.value !== "collective";
+    // pjeset me data-show="emri=vlera" shfaqen veq kur ajo pergjigje osht e zgjedhur
+    // p.sh. data-show="place_kind=private" ose data-show="place_kind=private,collective"
+    function updateShown() {
+        document.querySelectorAll("[data-show]").forEach(box => {
+            const [name, values] = box.dataset.show.split("=");
+            const checked = document.querySelector(`input[name="${name}"]:checked`);
+            box.hidden = !checked || !values.split(",").includes(checked.value);
+        });
     }
 
-    document.querySelectorAll('input[name="building_type"]').forEach(input => {
-        input.addEventListener("change", updateCollective);
+    document.querySelectorAll("#step-form input[type=radio]").forEach(input => {
+        input.addEventListener("change", updateShown);
     });
-    updateCollective();
+    updateShown();
 </script>
 {% endblock %}
