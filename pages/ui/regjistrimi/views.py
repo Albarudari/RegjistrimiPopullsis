@@ -36,7 +36,8 @@ def side_steps(building):
     # lista majtas: cilat hapa jane kry dhe ku munet me u klikue
     step1_done = bool(building.place_kind)
     private = building.place_kind != Building.COLLECTIVE
-    step2_done = private and Dwelling.objects.filter(building=building).exists()
+    dwelling = Dwelling.objects.filter(building=building).first()
+    step2_done = private and dwelling is not None
 
     links = {
         1: reverse("regjistrimi_building", args=[building.reference_number]),
@@ -44,8 +45,17 @@ def side_steps(building):
     }
     done = {1: step1_done, 2: step2_done}
 
+    # cilat hapa i shfaqim
+    if not private:
+        step_list = COLLECTIVE_STEPS
+    elif dwelling and dwelling.ends_interview:
+        # banese pa banore (ose i pastrehe): veq ndertesa, banesa dhe kontrolli
+        step_list = [STEPS[0], STEPS[1], STEPS[-1]]
+    else:
+        step_list = STEPS
+
     steps = []
-    for number, (title, subtitle) in enumerate(STEPS if private else COLLECTIVE_STEPS, start=1):
+    for number, (title, subtitle) in enumerate(step_list, start=1):
         steps.append({
             "number": number,
             "title": title,
@@ -134,7 +144,10 @@ def dwelling(request, reference):
             dwelling = form.save(commit=False)
             dwelling.building = building
             dwelling.save()
-            messages.success(request, "Step 2 saved. The household questions come next.")
+            if dwelling.ends_interview:
+                messages.info(request, "Saved. This dwelling has no usual residents, so the questionnaire ends here.")
+            else:
+                messages.success(request, "Step 2 saved. The household questions come next.")
             return redirect("regjistrimi_dwelling", reference=building.reference_number)
     else:
         form = DwellingForm(instance=dwelling)
