@@ -1,0 +1,134 @@
+{% extends "regjistrimi/census_base.html" %}
+
+{% block title %}War damage · {{ building.reference_number }}{% endblock %}
+
+{% block extra_head %}
+{{ block.super }}
+<style>
+    /* karta per secilin person */
+    .cs-row { border: 2px solid #e6dcd5; border-radius: 12px; padding: 16px 18px; margin-top: 12px; background: #fbf8f6; }
+    .cs-row-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 15px; }
+    .cs-row .cs-label { font-size: 12px; margin-bottom: 5px; }
+    .cs-removed { opacity: 0.4; }
+    .cs-remove { font-size: 14px; cursor: pointer; display: flex; gap: 6px; align-items: center; }
+    .cs-card input[type="date"], .cs-card input[type="tel"] {
+        width: 100%; height: 44px; border: 2px solid #d3c3b9; border-radius: 8px;
+        padding: 0 12px; font-size: 15px; color: #10232a; background: #ffffff;
+    }
+    .cs-btn2 {
+        margin-top: 12px; background: #ffffff; color: #10232a; border: 2px solid #10232a;
+        border-radius: 8px; padding: 9px 16px; font-size: 14px; font-weight: bold; cursor: pointer;
+    }
+    .cs-btn2:hover { background: #f7f3f0; }
+    .cs-note2 { background: #f7f3f0; border-radius: 10px; padding: 12px 16px; font-size: 14px; color: #3d4d55; margin-top: 14px; }
+</style>
+{% endblock %}
+
+{% block step %}
+        <div class="cs-k">STEP 7</div>
+        <div class="cs-h">War damage 1998/1999</div>
+        <div class="cs-s">The war period is 28 February 1998 to 11 June 1999.</div>
+
+        <!-- Demet ekonomike -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Economic damage</div>
+
+            <div class="cs-q">
+                <span class="cs-label">{{ form.economic_damage.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.economic_damage %}
+            </div>
+
+            <div data-show="economic_damage=yes">
+                <div class="cs-grid3 cs-q">
+                    {% include "regjistrimi/_field.html" with field=form.damage_municipality %}
+                    {% include "regjistrimi/_field.html" with field=form.damage_settlement %}
+                </div>
+                <div class="cs-q">
+                    <span class="cs-label">{{ form.damage_amount.label }}</span>
+                    {% include "regjistrimi/_chips.html" with field=form.damage_amount %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Humbjet njerezore -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Human losses</div>
+
+            <div class="cs-q">
+                <span class="cs-label">{{ form.human_losses.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.human_losses %}
+            </div>
+
+            <div data-show="human_losses=yes">
+                <div class="cs-q">
+                    <span class="cs-label">Are there people from your household who were…</span>
+                    <div class="cs-grid4">
+                        {% for field in counts %}
+                            {% include "regjistrimi/_field.html" %}
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="cs-q">
+                    <span class="cs-label">Their names <small>(optional)</small></span>
+                    {{ victims.management_form }}
+                    {% if victims.non_form_errors %}
+                        <p class="cs-msg error">{{ victims.non_form_errors|join:" " }}</p>
+                    {% endif %}
+                    <div id="victims-list">
+                        {% for f in victims %}
+                            {% include "regjistrimi/_victim.html" %}
+                        {% endfor %}
+                    </div>
+                    <template id="victims-empty">
+                        {% include "regjistrimi/_victim.html" with f=victims.empty_form %}
+                    </template>
+                    <button type="button" class="cs-btn2" data-add="victims">+ Add person</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pasoja tjera -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Other consequences</div>
+
+            <div class="cs-q">
+                <span class="cs-label">{{ form.other_consequences.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.other_consequences %}
+            </div>
+
+            <div class="cs-grid3 cs-q">
+                {% include "regjistrimi/_field.html" with field=form.contact_phone %}
+            </div>
+            <p class="cs-note2">The phone number is optional. It is only used if the census office needs to ask about these answers.</p>
+        </div>
+
+        <div class="cs-foot">
+            <a class="cs-back" href="{% url 'regjistrimi_people' building.reference_number %}">&larr; About each person</a>
+            <button type="submit" class="cs-btn" id="save-btn">Save and continue &rarr;</button>
+        </div>
+{% endblock %}
+
+{% block step_scripts %}
+{% include "regjistrimi/_show_script.html" %}
+<script>
+    // "Remove": karta zbehet (fshihet kur ruhet)
+    document.addEventListener("change", () => {
+        document.querySelectorAll('input[name$="-DELETE"]').forEach(box => {
+            box.closest(".cs-row").classList.toggle("cs-removed", box.checked);
+        });
+    });
+
+    // "+ Add person": shton nje karte te re
+    document.querySelectorAll("[data-add]").forEach(button => {
+        button.addEventListener("click", () => {
+            const prefix = button.dataset.add;
+            const total = document.getElementById(`id_${prefix}-TOTAL_FORMS`);
+            const html = document.getElementById(`${prefix}-empty`).innerHTML.replace(/__prefix__/g, total.value);
+            document.getElementById(`${prefix}-list`).insertAdjacentHTML("beforeend", html);
+            total.value = Number(total.value) + 1;
+            updateShown();
+        });
+    });
+</script>
+{% endblock %}
