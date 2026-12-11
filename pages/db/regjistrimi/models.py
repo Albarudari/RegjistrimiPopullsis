@@ -1,6 +1,7 @@
 from django.conf import settings
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
+from django_countries.fields import CountryField
 
 
 # 38 komunat e Kosoves
@@ -287,3 +288,184 @@ class Dwelling(models.Model):
 
     def __str__(self):
         return f"Dwelling of {self.building}"
+
+
+SEXES = [
+    ("male", "Male"),
+    ("female", "Female"),
+]
+
+# arsyet e mungeses / te pranise se perkohshme
+REASONS = [
+    ("employment", "Employment"),
+    ("education", "Education"),
+    ("family", "Family"),
+    ("health", "Health"),
+    ("other", "Other"),
+]
+
+
+class Household(models.Model):
+    # R2 1: pronesia e baneses
+    OWNERSHIP = [
+        ("private", "Private ownership"),
+        ("co_ownership", "Co-ownership"),
+        ("public", "Public ownership"),
+        ("other", "Other"),
+    ]
+    TV_TYPES = [
+        ("terrestrial", "Terrestrial"),
+        ("cable", "Cable"),
+        ("iptv", "IPTV"),
+    ]
+    INTERNET_TYPES = [
+        ("cable", "Cable"),
+        ("other", "Other"),
+    ]
+
+    # R2 2: pajisjet (emri i fushes, teksti ne faqe)
+    AMENITIES = [
+        ("has_tv", "TV set"),
+        ("has_fridge", "Fridge"),
+        ("has_washing_machine", "Washing machine"),
+        ("has_dishwasher", "Dishwasher"),
+        ("has_boiler", "Electric boiler"),
+        ("has_landline", "Landline phone"),
+        ("has_mobile", "Mobile phone"),
+        ("has_microwave", "Microwave"),
+        ("has_air_conditioner", "Air conditioner"),
+        ("has_dryer", "Tumble dryer"),
+        ("has_freezer", "Freezer"),
+        ("has_computer", "Computer / laptop"),
+        ("has_solar_panel", "Solar panel"),
+        ("has_internet", "Internet connection"),
+        ("has_car", "Car (owned or available)"),
+        ("has_van", "Van (owned or available)"),
+        ("has_parking", "Parking / garage available"),
+    ]
+
+    # nje banese munet me pas disa ekonomi familjare (Dwelling 1..* Household)
+    dwelling = models.ForeignKey(Dwelling, on_delete=models.CASCADE, related_name="household_records")
+
+    # Lista 2: a ka vizitore
+    has_visitors = models.CharField("Are there any visitors staying in the household?", max_length=3, choices=YES_NO, blank=True)
+
+    # R2 1: pronesia dhe pronari
+    ownership = models.CharField("Ownership of the dwelling", max_length=20, choices=OWNERSHIP, blank=True)
+    owner_first_name = models.CharField("Owner: first name", max_length=150, blank=True)
+    owner_last_name = models.CharField("Owner: last name", max_length=150, blank=True)
+    owner_sex = models.CharField("Owner: sex", max_length=10, choices=SEXES, blank=True)
+
+    # R2 2: pajisjet (Yes / No)
+    has_tv = models.CharField("TV set", max_length=3, choices=YES_NO, blank=True)
+    tv_type = models.CharField("Type of TV signal", max_length=20, choices=TV_TYPES, blank=True)
+    has_fridge = models.CharField("Fridge", max_length=3, choices=YES_NO, blank=True)
+    has_washing_machine = models.CharField("Washing machine", max_length=3, choices=YES_NO, blank=True)
+    has_dishwasher = models.CharField("Dishwasher", max_length=3, choices=YES_NO, blank=True)
+    has_boiler = models.CharField("Electric boiler", max_length=3, choices=YES_NO, blank=True)
+    has_landline = models.CharField("Landline phone", max_length=3, choices=YES_NO, blank=True)
+    has_mobile = models.CharField("Mobile phone", max_length=3, choices=YES_NO, blank=True)
+    has_microwave = models.CharField("Microwave", max_length=3, choices=YES_NO, blank=True)
+    has_air_conditioner = models.CharField("Air conditioner", max_length=3, choices=YES_NO, blank=True)
+    has_dryer = models.CharField("Tumble dryer", max_length=3, choices=YES_NO, blank=True)
+    has_freezer = models.CharField("Freezer", max_length=3, choices=YES_NO, blank=True)
+    has_computer = models.CharField("Computer / laptop", max_length=3, choices=YES_NO, blank=True)
+    has_solar_panel = models.CharField("Solar panel", max_length=3, choices=YES_NO, blank=True)
+    has_internet = models.CharField("Internet connection", max_length=3, choices=YES_NO, blank=True)
+    internet_type = models.CharField("Type of connection", max_length=20, choices=INTERNET_TYPES, blank=True)
+    has_car = models.CharField("Car (owned or available)", max_length=3, choices=YES_NO, blank=True)
+    has_van = models.CharField("Van (owned or available)", max_length=3, choices=YES_NO, blank=True)
+    has_parking = models.CharField("Parking / garage available", max_length=3, choices=YES_NO, blank=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Household in {self.dwelling.building}"
+
+
+class Member(models.Model):
+    # Lista 1: anetaret e ekonomise familjare (banoret e zakonshem)
+    HEAD = "01"
+    RELATIONS = [
+        (HEAD, "Head of household"),
+        ("02", "Husband/wife (civil marriage)"),
+        ("03", "Husband/wife (no civil marriage)"),
+        ("04", "Partner"),
+        ("05", "Son/daughter"),
+        ("06", "Son-/daughter-in-law"),
+        ("07", "Father/mother"),
+        ("08", "Father-/mother-in-law"),
+        ("09", "Brother/sister"),
+        ("10", "Grandchild / nephew / niece"),
+        ("11", "Other relative (grandparent, uncle, aunt, in-laws…)"),
+        ("12", "Other relation (step-parent, stepchild…)"),
+        ("13", "Not related"),
+    ]
+    FAMILY_STATUSES = [
+        ("01", "Spouse (civil marriage)"),
+        ("02", "Spouse (no civil marriage)"),
+        ("03", "Cohabiting partner"),
+        ("04", "Single parent, no partner in the family"),
+        ("05", "Single parent, partner lives abroad"),
+        ("06", "Child of both parents"),
+        ("07", "Child of the male partner"),
+        ("08", "Child of the female partner"),
+        ("09", "Child of a single parent"),
+        ("10", "Not part of any family"),
+    ]
+    ABSENT = "absent"
+    PRESENCE = [
+        ("present", "Present"),
+        (ABSENT, "Absent"),
+    ]
+
+    household = models.ForeignKey(Household, on_delete=models.CASCADE, related_name="members")
+    first_name = models.CharField("First name", max_length=150)
+    last_name = models.CharField("Last name", max_length=150)
+    parent_name = models.CharField("Name of one parent", max_length=150, blank=True)
+    personal_id = models.CharField(
+        "Personal number", max_length=10, blank=True,
+        validators=[RegexValidator(r"^\d{10}$", "Personal number must have exactly 10 digits.")],
+    )
+    sex = models.CharField("Sex", max_length=10, choices=SEXES)
+    date_of_birth = models.DateField("Date of birth")
+    relation = models.CharField("Relation to the head", max_length=2, choices=RELATIONS)
+    family_number = models.PositiveSmallIntegerField("Family no.", default=1,
+                                                     validators=[MinValueValidator(1), MaxValueValidator(20)])
+    family_status = models.CharField("Family status", max_length=2, choices=FAMILY_STATUSES)
+    presence = models.CharField("Member is", max_length=10, choices=PRESENCE, default="present")
+    absence_reason = models.CharField("Reason for absence", max_length=20, choices=REASONS, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"
+
+
+class TemporaryResident(models.Model):
+    # Lista 2: te pranishem perkohesisht (vizitore)
+    IN_KOSOVO = "in_kosovo"
+    OUTSIDE = "outside"
+    RESIDENCE = [
+        (IN_KOSOVO, "In Kosovo"),
+        (OUTSIDE, "Outside Kosovo"),
+    ]
+
+    household = models.ForeignKey(Household, on_delete=models.CASCADE, related_name="visitors")
+    first_name = models.CharField("First name", max_length=150)
+    last_name = models.CharField("Last name", max_length=150)
+    parent_name = models.CharField("Name of one parent", max_length=150, blank=True)
+    sex = models.CharField("Sex", max_length=10, choices=SEXES)
+    date_of_birth = models.DateField("Date of birth")
+    residence = models.CharField("Usual residence", max_length=20, choices=RESIDENCE)
+    municipality = models.CharField("Municipality", max_length=50, choices=[(m, m) for m in MUNICIPALITIES], blank=True)
+    settlement = models.CharField("Settlement", max_length=100, blank=True)
+    country = CountryField("Country", blank=True)
+    reason = models.CharField("Reason for staying here", max_length=20, choices=REASONS)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name}"

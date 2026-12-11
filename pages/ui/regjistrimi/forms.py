@@ -1,7 +1,8 @@
 from django import forms
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from pages.db.regjistrimi.models import MUNICIPALITIES, Building, Dwelling
+from pages.db.regjistrimi.models import MUNICIPALITIES, Building, Dwelling, Household, Member, TemporaryResident
 
 
 class PinForm(forms.Form):
@@ -249,3 +250,137 @@ class DwellingForm(forms.ModelForm):
             self.clear(cleaned, ["business_rooms", "business_area", "heating_energy"] + self.LIVED_IN_FIELDS)
 
         return cleaned
+
+
+class HouseholdForm(forms.ModelForm):
+    AMENITY_NAMES = [name for name, label in Household.AMENITIES]
+
+    class Meta:
+        model = Household
+        fields = [
+            "has_visitors", "ownership", "owner_first_name", "owner_last_name", "owner_sex",
+            "has_tv", "tv_type", "has_fridge", "has_washing_machine", "has_dishwasher", "has_boiler",
+            "has_landline", "has_mobile", "has_microwave", "has_air_conditioner", "has_dryer",
+            "has_freezer", "has_computer", "has_solar_panel", "has_internet", "internet_type",
+            "has_car", "has_van", "has_parking",
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # pyetjet me zgjedhje si karta (radio), pa opsionin "---------"
+        for name in ["has_visitors", "ownership", "tv_type", "internet_type"] + self.AMENITY_NAMES:
+            field = self.fields[name]
+            field.widget = forms.RadioSelect()
+            field.choices = [c for c in field.choices if c[0] != ""]
+
+        self.fields["owner_sex"].choices = [("", "Choose...")] + [c for c in self.fields["owner_sex"].choices if c[0] != ""]
+
+    def require(self, cleaned, names):
+        for name in names:
+            if cleaned.get(name) in (None, ""):
+                self.add_error(name, "Please answer this question.")
+
+    def clean(self):
+        cleaned = super().clean()
+        self.require(cleaned, ["has_visitors", "ownership"] + self.AMENITY_NAMES)
+
+        # lloji i sinjalit / lidhjes veq nese e ka
+        if cleaned.get("has_tv") == "yes":
+            self.require(cleaned, ["tv_type"])
+        else:
+            cleaned["tv_type"] = ""
+        if cleaned.get("has_internet") == "yes":
+            self.require(cleaned, ["internet_type"])
+        else:
+            cleaned["internet_type"] = ""
+        return cleaned
+
+
+class MemberForm(forms.ModelForm):
+    class Meta:
+        model = Member
+        fields = [
+            "first_name", "last_name", "parent_name", "personal_id", "sex", "date_of_birth",
+            "relation", "family_number", "family_status", "presence", "absence_reason",
+        ]
+        widgets = {
+            "date_of_birth": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "family_number": forms.NumberInput(attrs={"min": 1}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ["sex", "relation", "family_status", "absence_reason"]:
+            self.fields[name].choices = [("", "Choose...")] + [c for c in self.fields[name].choices if c[0] != ""]
+        self.fields["presence"].choices = [c for c in self.fields["presence"].choices if c[0] != ""]
+        self.fields["personal_id"].widget.attrs["placeholder"] = "10 digits"
+
+    def clean(self):
+        cleaned = super().clean()
+        # arsyeja e mungeses veq nese mungon
+        if cleaned.get("presence") == Member.ABSENT:
+            if not cleaned.get("absence_reason"):
+                self.add_error("absence_reason", "Please choose a reason.")
+        else:
+            cleaned["absence_reason"] = ""
+        return cleaned
+
+
+class BaseMemberFormSet(forms.BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        # duhet saktesisht nje kryefamiljar
+        heads = 0
+        for form in self.forms:
+            if self.can_delete and self._should_delete_form(form):
+                continue
+            if form.cleaned_data.get("relation") == Member.HEAD:
+                heads += 1
+        if heads != 1:
+            raise ValidationError("The household needs exactly one head of household.")
+
+
+# disa anetare njeheresh (formset): te pakten 1
+MemberFormSet = forms.inlineformset_factory(
+    Household, Member, form=MemberForm, formset=BaseMemberFormSet,
+    extra=0, min_num=1, validate_min=True, can_delete=True,
+)
+
+
+class VisitorForm(forms.ModelForm):
+    class Meta:
+        model = TemporaryResident
+        fields = [
+            "first_name", "last_name", "parent_name", "sex", "date_of_birth",
+            "residence", "municipality", "settlement", "country", "reason",
+        ]
+        widgets = {
+            "date_of_birth": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ["sex", "residence", "municipality", "reason"]:
+            self.fields[name].choices = [("", "Choose...")] + [c for c in self.fields[name].choices if c[0] != ""]
+
+    def clean(self):
+        cleaned = super().clean()
+        # ne Kosove: komuna + vendbanimi; jashte: shteti
+        if cleaned.get("residence") == TemporaryResident.IN_KOSOVO:
+            for name in ["municipality", "settlement"]:
+                if not cleaned.get(name):
+                    self.add_error(name, "Please answer this question.")
+            cleaned["country"] = ""
+        elif cleaned.get("residence") == TemporaryResident.OUTSIDE:
+            if not cleaned.get("country"):
+                self.add_error("country", "Please choose a country.")
+            cleaned["municipality"] = ""
+            cleaned["settlement"] = ""
+        return cleaned
+
+
+VisitorFormSet = forms.inlineformset_factory(
+    Household, TemporaryResident, form=VisitorForm,
+    extra=0, can_delete=True,
+)

@@ -1,0 +1,5 @@
+{# nje fushe me etikete dhe gabime; perdoret me: include "regjistrimi/_field.html" with field=f.first_name #}
+<div>
+    <label class="cs-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}{{ field.errors }}
+</div>
