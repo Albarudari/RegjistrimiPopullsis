@@ -1,0 +1,16 @@
+{# pjeset me data-show shfaqen veq kur pergjigja perkon #}
+{# p.sh. data-show="has_land=yes" ose me disa kushte (njeri mjafton): data-show="has_land=yes;has_animals=yes" #}
+<script>
+    function updateShown() {
+        document.querySelectorAll("[data-show]").forEach(box => {
+            const ok = box.dataset.show.split(";").some(rule => {
+                const [name, values] = rule.split("=");
+                const input = document.querySelector(`input[name="${name}"]:checked`) || document.querySelector(`select[name="${name}"]`);
+                return input && values.split(",").includes(input.value);
+            });
+            box.hidden = !ok;
+        });
+    }
+    document.addEventListener("change", updateShown);
+    updateShown();
+</script>

@@ -8,4 +8,7 @@ urlpatterns = [
     path("building/<str:reference>/", views.building, name="regjistrimi_building"),
     path("building/<str:reference>/dwelling/", views.dwelling, name="regjistrimi_dwelling"),
     path("building/<str:reference>/household/", views.household, name="regjistrimi_household"),
+    path("building/<str:reference>/agriculture/", views.agriculture, name="regjistrimi_agriculture"),
+    path("building/<str:reference>/people/", views.people, name="regjistrimi_people"),
+    path("building/<str:reference>/people/<int:member_id>/", views.person, name="regjistrimi_person"),
 ]

@@ -1,0 +1,339 @@
+{% extends "regjistrimi/census_base.html" %}
+
+{% block title %}{{ member.first_name }} {{ member.last_name }} · {{ building.reference_number }}{% endblock %}
+
+{% block extra_head %}
+{{ block.super }}
+<style>
+    /* skedat e personave */
+    .cs-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0 4px; }
+    .cs-tab {
+        display: flex; align-items: center; gap: 10px; padding: 7px 14px 7px 7px; border: 2px solid #e6dcd5;
+        border-radius: 999px; font-size: 14px; background: #ffffff; color: #10232a; text-decoration: none;
+    }
+    .cs-tab.on { border-color: #10232a; background: #f7f3f0; font-weight: bold; }
+    .cs-av {
+        width: 30px; height: 30px; border-radius: 50%; background: #10232a; color: #d3c3b9;
+        display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold;
+    }
+    .cs-ok { width: 18px; height: 18px; border-radius: 50%; background: #b58863; color: #10232a; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+    .cs-card input[type="month"] {
+        width: 100%; height: 44px; border: 2px solid #d3c3b9; border-radius: 8px;
+        padding: 0 12px; font-size: 15px; color: #10232a; background: #ffffff;
+    }
+    .cs-note2 { background: #f7f3f0; border-radius: 10px; padding: 12px 16px; font-size: 14px; color: #3d4d55; margin-top: 14px; }
+    /* veshtiresite: nje rresht per secilen */
+    .cs-am { display: grid; grid-template-columns: 330px 1fr; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #f0e8e2; }
+    .cs-am .cs-choice { min-height: 36px; }
+</style>
+{% endblock %}
+
+{% block step %}
+        <div class="cs-k">STEP 5</div>
+        <div class="cs-h">About each person</div>
+        <div class="cs-s">Answer for every household member. Pick a person.</div>
+
+        <!-- Skedat: secili anetar -->
+        <div class="cs-tabs">
+            {% for tab in tabs %}
+                <a class="cs-tab {% if tab.member.id == member.id %}on{% endif %}"
+                   href="{% url 'regjistrimi_person' building.reference_number tab.member.id %}">
+                    <span class="cs-av">{{ tab.member.first_name|first|upper }}{{ tab.member.last_name|first|upper }}</span>
+                    {{ tab.member.first_name }} {{ tab.member.last_name }}
+                    {% if tab.saved %}<span class="cs-ok">&#10003;</span>{% endif %}
+                </a>
+            {% endfor %}
+        </div>
+
+        <!-- Te dhenat personale (prej Listes 1) -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Personal details</div>
+            <div class="cs-grid4 cs-q">
+                <div><span class="cs-label">First and last name</span><div class="cs-readonly">{{ member.first_name }} {{ member.last_name }}</div></div>
+                <div><span class="cs-label">Date of birth</span><div class="cs-readonly">{{ member.date_of_birth|date:"d.m.Y" }}</div></div>
+                <div><span class="cs-label">Sex</span><div class="cs-readonly">{{ member.get_sex_display }}</div></div>
+                <div><span class="cs-label">Personal number</span><div class="cs-readonly">{{ member.personal_id|default:"—" }}</div></div>
+            </div>
+            <p class="cs-note2">These come from the members list. Age today: {{ age }} years.</p>
+
+            {% include "regjistrimi/_place.html" with place=form.birth_place municipality=form.birth_municipality settlement=form.birth_settlement country=form.birth_country %}
+            {% include "regjistrimi/_place.html" with place=form.first_place municipality=form.first_municipality settlement=form.first_settlement country=form.first_country %}
+
+            <div class="cs-q">
+                <span class="cs-label">{{ form.marital_status.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.marital_status %}
+            </div>
+        </div>
+
+        <!-- Lindjet: veq grate 15+ -->
+        {% if show_births %}
+        <div class="cs-blk">
+            <div class="cs-blk-title">Births <small class="cs-s">(women aged 15 and over)</small></div>
+
+            <div class="cs-q">
+                <span class="cs-label">{{ form.gave_birth.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.gave_birth %}
+            </div>
+            <div class="cs-grid3 cs-q" data-show="gave_birth=yes">
+                {% include "regjistrimi/_field.html" with field=form.children_born_alive %}
+                {% include "regjistrimi/_field.html" with field=form.children_stillborn %}
+            </div>
+
+            <div class="cs-q">
+                <span class="cs-label">{{ form.had_abortions.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.had_abortions %}
+            </div>
+            <div class="cs-grid3 cs-q" data-show="had_abortions=yes">
+                {% include "regjistrimi/_field.html" with field=form.abortions %}
+            </div>
+
+            <div class="cs-q" data-show="gave_birth=yes">
+                <span class="cs-label">{{ form.births_after_2010.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.births_after_2010 %}
+            </div>
+            <div class="cs-grid3 cs-q" data-show="births_after_2010=yes">
+                {% include "regjistrimi/_field.html" with field=form.born_after_2010 %}
+            </div>
+
+            <div class="cs-q" data-show="births_after_2010=yes">
+                <span class="cs-label">{{ form.child_died.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.child_died %}
+            </div>
+            <div class="cs-grid4 cs-q" data-show="child_died=yes">
+                {% include "regjistrimi/_field.html" with field=form.children_died %}
+                {% include "regjistrimi/_field.html" with field=form.died_birth_month %}
+                {% include "regjistrimi/_field.html" with field=form.died_death_month %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Etnia, feja, gjuha, shtetesia -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Ethnicity, religion, language and citizenship</div>
+            <p class="cs-note2">By the Constitution of Kosovo, you may choose not to declare your ethnicity or religion.</p>
+
+            <div class="cs-q">
+                <span class="cs-label">{{ form.ethnicity.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.ethnicity %}
+            </div>
+            <div class="cs-grid3 cs-q" data-show="ethnicity=other">
+                {% include "regjistrimi/_field.html" with field=form.ethnicity_other %}
+            </div>
+
+            <div class="cs-q">
+                <span class="cs-label">{{ form.religion.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.religion %}
+            </div>
+            <div class="cs-grid3 cs-q" data-show="religion=other">
+                {% include "regjistrimi/_field.html" with field=form.religion_other %}
+            </div>
+
+            <div class="cs-q">
+                <span class="cs-label">{{ form.mother_tongue.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.mother_tongue %}
+            </div>
+
+            <div class="cs-q">
+                <span class="cs-label">Which other languages can you speak? <small>(choose all that apply)</small></span>
+                {% include "regjistrimi/_chips.html" with field=form.language_list %}
+            </div>
+
+            <div class="cs-grid3 cs-q">
+                {% include "regjistrimi/_field.html" with field=form.citizenship %}
+                {% include "regjistrimi/_field.html" with field=form.citizenship_2 %}
+                <div>
+                    <span class="cs-label">&nbsp;</span>
+                    <div class="cs-choices"><label class="cs-choice">{{ form.stateless }}Stateless</label></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prania dhe migrimi -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Presence and migration</div>
+
+            <div class="cs-q">
+                <span class="cs-label">{{ form.present_census_night.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.present_census_night %}
+            </div>
+            <div class="cs-q" data-show="present_census_night=no">
+                <span class="cs-label">{{ form.away_reason.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.away_reason %}
+            </div>
+
+            {% if age >= 1 %}
+                <div class="cs-q">
+                    <span class="cs-label">{{ form.lived_elsewhere.label }} <small>(for a year or more, in a different place, municipality or country)</small></span>
+                    {% include "regjistrimi/_chips.html" with field=form.lived_elsewhere %}
+                </div>
+                <div data-show="lived_elsewhere=yes">
+                    {% include "regjistrimi/_place.html" with place=form.previous_place municipality=form.previous_municipality settlement=form.previous_settlement country=form.previous_country %}
+                    <div class="cs-grid3 cs-q">
+                        {% include "regjistrimi/_field.html" with field=form.moved_when %}
+                    </div>
+                    <div class="cs-q">
+                        <span class="cs-label">{{ form.move_reason.label }}</span>
+                        {% include "regjistrimi/_chips.html" with field=form.move_reason %}
+                    </div>
+                </div>
+            {% else %}
+                <p class="cs-note2">The migration questions are only for people aged 1 and over.</p>
+            {% endif %}
+        </div>
+
+        <!-- Arsimi -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Education</div>
+
+            <div class="cs-q">
+                <span class="cs-label">{{ form.attending.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.attending %}
+            </div>
+            <div class="cs-q" data-show="attending=kindergarten,pre_primary,primary,lower_secondary,gymnasium,vocational,bachelor,master,doctorate">
+                <span class="cs-label">{{ form.attending_type.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.attending_type %}
+            </div>
+
+            {% if age >= 10 %}
+                <div class="cs-grid2 cs-q">
+                    {% include "regjistrimi/_field.html" with field=form.highest_education %}
+                </div>
+                <div data-show="highest_education=primary_4_old,primary_5_new,lower_8_old,lower_9_new,upper_old,gymnasium_new,vocational_new,higher_school,faculty,bachelor,master,doctorate,other">
+                    <div class="cs-q">
+                        <span class="cs-label">{{ form.education_place.label }}</span>
+                        {% include "regjistrimi/_chips.html" with field=form.education_place %}
+                    </div>
+                    <div class="cs-grid3 cs-q" data-show="education_place=outside">
+                        {% include "regjistrimi/_field.html" with field=form.education_country %}
+                    </div>
+                    <div class="cs-q">
+                        <span class="cs-label">{{ form.education_type.label }}</span>
+                        {% include "regjistrimi/_chips.html" with field=form.education_type %}
+                    </div>
+                    <div class="cs-grid2 cs-q">
+                        {% include "regjistrimi/_field.html" with field=form.school_name %}
+                        {% include "regjistrimi/_field.html" with field=form.school_profile %}
+                    </div>
+                </div>
+                <div class="cs-q">
+                    <span class="cs-label">{{ form.can_read_write.label }}</span>
+                    {% include "regjistrimi/_chips.html" with field=form.can_read_write %}
+                </div>
+            {% else %}
+                <p class="cs-note2">Questions about completed education are only for people aged 10 and over.</p>
+            {% endif %}
+        </div>
+
+        <!-- Puna: 15+ -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Work <small class="cs-s">(aged 15 and over)</small></div>
+
+            {% if age >= 15 %}
+                <div class="cs-q">
+                    <span class="cs-label">{{ form.worked_last_week.label }}</span>
+                    {% include "regjistrimi/_chips.html" with field=form.worked_last_week %}
+                </div>
+
+                <div class="cs-q" data-show="worked_last_week=no">
+                    <span class="cs-label">{{ form.temporarily_absent.label }}</span>
+                    {% include "regjistrimi/_chips.html" with field=form.temporarily_absent %}
+                </div>
+                <div class="cs-grid2 cs-q" data-show="temporarily_absent=yes">
+                    {% include "regjistrimi/_field.html" with field=form.absent_reason %}
+                </div>
+
+                <!-- puna kryesore: kur ka punu, ose ka pune por ka munguar -->
+                <div data-show="worked_last_week=paid,own_business,casual,farm_sale,farm_own;temporarily_absent=yes">
+                    <div class="cs-q">
+                        <span class="cs-label">{{ form.employment_status.label }}</span>
+                        {% include "regjistrimi/_chips.html" with field=form.employment_status %}
+                    </div>
+                    <div class="cs-grid3 cs-q">
+                        {% include "regjistrimi/_field.html" with field=form.employer_name %}
+                        {% include "regjistrimi/_field.html" with field=form.economic_activity %}
+                        {% include "regjistrimi/_field.html" with field=form.occupation %}
+                    </div>
+                    <div class="cs-grid3 cs-q">
+                        {% include "regjistrimi/_field.html" with field=form.hours_last_week %}
+                        {% include "regjistrimi/_field.html" with field=form.usual_hours %}
+                    </div>
+                    <div class="cs-q">
+                        <span class="cs-label">{{ form.workplace.label }}</span>
+                        {% include "regjistrimi/_chips.html" with field=form.workplace %}
+                    </div>
+                </div>
+
+                <!-- pa pune -->
+                <div data-show="temporarily_absent=no">
+                    <div class="cs-q">
+                        <span class="cs-label">{{ form.looked_for_work.label }}</span>
+                        {% include "regjistrimi/_chips.html" with field=form.looked_for_work %}
+                    </div>
+                    <div class="cs-q" data-show="looked_for_work=no">
+                        <span class="cs-label">{{ form.not_looking_reason.label }}</span>
+                        {% include "regjistrimi/_chips.html" with field=form.not_looking_reason %}
+                    </div>
+                    <div class="cs-q">
+                        <span class="cs-label">{{ form.available_two_weeks.label }}</span>
+                        {% include "regjistrimi/_chips.html" with field=form.available_two_weeks %}
+                    </div>
+                </div>
+
+                <!-- udhetimi -->
+                <div class="cs-q">
+                    <span class="cs-label">{{ form.commute_frequency.label }}</span>
+                    {% include "regjistrimi/_chips.html" with field=form.commute_frequency %}
+                </div>
+                <div data-show="commute_frequency=daily,weekly_1_4,weekly,monthly">
+                    <div class="cs-q">
+                        <span class="cs-label">{{ form.transport.label }}</span>
+                        {% include "regjistrimi/_chips.html" with field=form.transport %}
+                    </div>
+                    <div class="cs-q">
+                        <span class="cs-label">{{ form.work_place.label }}</span>
+                        {% include "regjistrimi/_chips.html" with field=form.work_place %}
+                    </div>
+                    <div class="cs-grid3 cs-q" data-show="work_place=other_municipality">
+                        {% include "regjistrimi/_field.html" with field=form.work_municipality %}
+                        {% include "regjistrimi/_field.html" with field=form.work_settlement %}
+                    </div>
+                    <div class="cs-grid3 cs-q" data-show="work_place=outside">
+                        {% include "regjistrimi/_field.html" with field=form.work_country %}
+                    </div>
+                </div>
+            {% else %}
+                <p class="cs-note2">Work questions are only for people aged 15 and over.</p>
+            {% endif %}
+        </div>
+
+        <!-- Veshtiresite dhe burimet e jeteses -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Difficulties and income</div>
+            <span class="cs-label" style="margin-top:14px">Do you have any of these long-term difficulties?</span>
+            {% for field in difficulties %}
+                <div class="cs-am">
+                    <span>{{ field.label }}</span>
+                    {% include "regjistrimi/_chips.html" %}
+                </div>
+            {% endfor %}
+
+            <div class="cs-q" data-show="difficulty_seeing=some,a_lot,cannot;difficulty_hearing=some,a_lot,cannot;difficulty_walking=some,a_lot,cannot;difficulty_remembering=some,a_lot,cannot;difficulty_self_care=some,a_lot,cannot;difficulty_communicating=some,a_lot,cannot">
+                <span class="cs-label">{{ form.difficulty_onset.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.difficulty_onset %}
+            </div>
+
+            <div class="cs-grid2 cs-q">
+                {% include "regjistrimi/_field.html" with field=form.income_main %}
+                {% include "regjistrimi/_field.html" with field=form.income_second %}
+            </div>
+        </div>
+
+        <div class="cs-foot">
+            <a class="cs-back" href="{% url 'regjistrimi_agriculture' building.reference_number %}">&larr; Agriculture</a>
+            <button type="submit" class="cs-btn" id="save-btn">Save this person &rarr;</button>
+        </div>
+{% endblock %}
+
+{% block step_scripts %}
+{% include "regjistrimi/_show_script.html" %}
+{% endblock %}

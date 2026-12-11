@@ -1,0 +1,110 @@
+{% extends "regjistrimi/census_base.html" %}
+
+{% block title %}Agriculture · {{ building.reference_number }}{% endblock %}
+
+{% block extra_head %}
+{{ block.super }}
+<style>
+    /* ha dhe ari njera pas tjetres */
+    .cs-haari { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .cs-haari small { display: block; font-size: 12px; color: #3d4d55; margin-top: 3px; }
+</style>
+{% endblock %}
+
+{% block step %}
+        <div class="cs-k">STEP 4</div>
+        <div class="cs-h">Agriculture</div>
+        <div class="cs-s">Land and animals the household has in the Republic of Kosovo.</div>
+
+        <!-- Toka -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Land</div>
+
+            <div class="cs-q">
+                <span class="cs-label">{{ form.has_land.label }} <small>(owned + rented in − rented out)</small></span>
+                {% include "regjistrimi/_chips.html" with field=form.has_land %}
+            </div>
+
+            <div data-show="has_land=yes">
+                <div class="cs-q">
+                    <span class="cs-label">Land available</span>
+                    <div class="cs-grid3">
+                        {% for label, ha, ari in land_rows %}
+                            <div>
+                                <span class="cs-label">{{ label }}</span>
+                                <div class="cs-haari">
+                                    <div>{{ ha }}<small>ha</small></div>
+                                    <div>{{ ari }}<small>ari</small></div>
+                                </div>
+                                {{ ha.errors }}{{ ari.errors }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="cs-q">
+                    <span class="cs-label">How does the household hold it? <small>(choose all that apply)</small></span>
+                    <div class="cs-choices">
+                        <label class="cs-choice">{{ form.holds_owner }}Owner</label>
+                        <label class="cs-choice">{{ form.holds_rented }}Rented</label>
+                        <label class="cs-choice">{{ form.holds_temporary }}Temporary use</label>
+                    </div>
+                    {{ form.holds_owner.errors }}
+                </div>
+
+                <div class="cs-q">
+                    <span class="cs-label">{{ form.uses_agri_land.label }} <small>(only if you have agricultural land)</small></span>
+                    {% include "regjistrimi/_chips.html" with field=form.uses_agri_land %}
+                </div>
+
+                <div class="cs-q" data-show="uses_agri_land=yes">
+                    <span class="cs-label">Total agricultural land used, by type</span>
+                    <div class="cs-grid4">
+                        {% for label, ha, ari in used_rows %}
+                            <div>
+                                <span class="cs-label">{{ label }}</span>
+                                <div class="cs-haari">
+                                    <div>{{ ha }}<small>ha</small></div>
+                                    <div>{{ ari }}<small>ari</small></div>
+                                </div>
+                                {{ ha.errors }}{{ ari.errors }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kafshet -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Animals</div>
+
+            <div class="cs-q">
+                <span class="cs-label">{{ form.has_animals.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.has_animals %}
+            </div>
+
+            <div class="cs-q" data-show="has_animals=yes">
+                <span class="cs-label">How many of the following?</span>
+                <div class="cs-grid4">
+                    {% for field in animals %}
+                        {% include "regjistrimi/_field.html" %}
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="cs-q" data-show="has_land=yes;has_animals=yes">
+                <span class="cs-label">{{ form.sold_products.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.sold_products %}
+            </div>
+        </div>
+
+        <div class="cs-foot">
+            <a class="cs-back" href="{% url 'regjistrimi_household' building.reference_number %}">&larr; Your household</a>
+            <button type="submit" class="cs-btn" id="save-btn">Save and continue &rarr;</button>
+        </div>
+{% endblock %}
+
+{% block step_scripts %}
+{% include "regjistrimi/_show_script.html" %}
+{% endblock %}

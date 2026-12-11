@@ -2,7 +2,9 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from pages.db.regjistrimi.models import MUNICIPALITIES, Building, Dwelling, Household, Member, TemporaryResident
+from pages.db.regjistrimi.models import (
+    MUNICIPALITIES, Agriculture, Building, Dwelling, Household, Member, PersonDetails, TemporaryResident,
+)
 
 
 class PinForm(forms.Form):
@@ -384,3 +386,292 @@ VisitorFormSet = forms.inlineformset_factory(
     Household, TemporaryResident, form=VisitorForm,
     extra=0, can_delete=True,
 )
+
+
+def radios(form, names):
+    # i kthen fushat ne radio (karta), pa opsionin "---------"
+    for name in names:
+        field = form.fields[name]
+        field.widget = forms.RadioSelect()
+        field.choices = [c for c in field.choices if c[0] != ""]
+
+
+def selects(form, names):
+    # lista me "Choose..." si opsion i pare
+    for name in names:
+        field = form.fields[name]
+        field.choices = [("", "Choose...")] + [c for c in field.choices if c[0] != ""]
+
+
+class StepForm(forms.ModelForm):
+    # ndihmesit e perbashket per formularet e hapave 4 dhe 5
+    NUMBER_FIELDS = []
+
+    def require(self, cleaned, names):
+        for name in names:
+            if cleaned.get(name) in (None, ""):
+                self.add_error(name, "Please answer this question.")
+
+    def clear(self, cleaned, names):
+        # i fshin pergjigjet qe s'vlejne me
+        for name in names:
+            if name in self.NUMBER_FIELDS:
+                cleaned[name] = None
+            elif isinstance(self.fields[name], forms.BooleanField):
+                cleaned[name] = False
+            else:
+                cleaned[name] = ""
+
+
+class AgricultureForm(StepForm):
+    LAND = ["agri_ha", "agri_ari", "forest_ha", "forest_ari", "other_ha", "other_ari"]
+    USED = ["arable_ha", "arable_ari", "orchards_ha", "orchards_ari", "vineyards_ha", "vineyards_ari",
+            "nurseries_ha", "nurseries_ari", "meadows_ha", "meadows_ari", "gardens_ha", "gardens_ari",
+            "fish_ha", "fish_ari", "mushrooms_ha", "mushrooms_ari"]
+    ANIMALS = ["cattle", "dairy_cows", "sheep", "goats", "pigs", "equines", "poultry", "beehives"]
+    NUMBER_FIELDS = LAND + USED + ANIMALS
+
+    class Meta:
+        model = Agriculture
+        exclude = ["household"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        radios(self, ["has_land", "uses_agri_land", "has_animals", "sold_products"])
+        for name in self.NUMBER_FIELDS:
+            self.fields[name].widget.attrs.update({"min": 0, "placeholder": "0"})
+
+    def clean(self):
+        cleaned = super().clean()
+        self.require(cleaned, ["has_land", "has_animals"])
+
+        if cleaned.get("has_land") == "yes":
+            # te pakten nje madhesi e tokes
+            if not any(cleaned.get(name) for name in self.LAND):
+                self.add_error("agri_ha", "Enter the size of at least one type of land.")
+            if not (cleaned.get("holds_owner") or cleaned.get("holds_rented") or cleaned.get("holds_temporary")):
+                self.add_error("holds_owner", "Choose how the household holds the land.")
+
+            # toka bujqesore: a shfrytezohet
+            if cleaned.get("agri_ha") or cleaned.get("agri_ari"):
+                self.require(cleaned, ["uses_agri_land"])
+            else:
+                self.clear(cleaned, ["uses_agri_land"])
+            if cleaned.get("uses_agri_land") != "yes":
+                self.clear(cleaned, self.USED)
+        else:
+            self.clear(cleaned, self.LAND + self.USED + ["holds_owner", "holds_rented", "holds_temporary", "uses_agri_land"])
+
+        if cleaned.get("has_animals") == "yes":
+            if not any(cleaned.get(name) for name in self.ANIMALS):
+                self.add_error("cattle", "Enter at least one number.")
+        else:
+            self.clear(cleaned, self.ANIMALS)
+
+        # shitja pyetet veq nese ka toke ose kafshe
+        if cleaned.get("has_land") == "yes" or cleaned.get("has_animals") == "yes":
+            self.require(cleaned, ["sold_products"])
+        else:
+            self.clear(cleaned, ["sold_products"])
+        return cleaned
+
+
+class PersonForm(StepForm):
+    # gjuhet: me shume zgjedhje, ruhen si "english,german" te other_languages
+    language_list = forms.MultipleChoiceField(
+        choices=PersonDetails.LANGUAGES, required=False, widget=forms.CheckboxSelectMultiple(),
+    )
+
+    BIRTHS = ["gave_birth", "children_born_alive", "children_stillborn", "had_abortions", "abortions",
+              "births_after_2010", "born_after_2010", "child_died", "children_died", "died_birth_month", "died_death_month"]
+    MIGRATION = ["lived_elsewhere", "previous_place", "previous_municipality", "previous_settlement",
+                 "previous_country", "moved_when", "move_reason"]
+    EDUCATION = ["highest_education", "education_place", "education_country", "education_type",
+                 "school_name", "school_profile", "can_read_write"]
+    JOB = ["employment_status", "employer_name", "economic_activity", "occupation",
+           "hours_last_week", "usual_hours", "workplace"]
+    TRAVEL = ["transport", "work_place", "work_municipality", "work_settlement", "work_country"]
+    WORK = ["worked_last_week", "temporarily_absent", "absent_reason", "looked_for_work",
+            "not_looking_reason", "available_two_weeks", "commute_frequency"] + JOB + TRAVEL
+    DIFFICULTIES = ["difficulty_seeing", "difficulty_hearing", "difficulty_walking",
+                    "difficulty_remembering", "difficulty_self_care", "difficulty_communicating"]
+    NUMBER_FIELDS = ["children_born_alive", "children_stillborn", "abortions", "born_after_2010",
+                     "children_died", "hours_last_week", "usual_hours"]
+
+    class Meta:
+        model = PersonDetails
+        exclude = ["member", "other_languages"]
+        widgets = {
+            "moved_when": forms.TextInput(attrs={"type": "month"}),
+            "died_birth_month": forms.TextInput(attrs={"type": "month"}),
+            "died_death_month": forms.TextInput(attrs={"type": "month"}),
+        }
+
+    def __init__(self, *args, member=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.member = member
+        self.age = member.age if member else None
+
+        radios(self, [
+            "birth_place", "first_place", "marital_status", "gave_birth", "had_abortions", "births_after_2010",
+            "child_died", "ethnicity", "religion", "mother_tongue", "present_census_night", "away_reason",
+            "lived_elsewhere", "previous_place", "move_reason", "attending", "attending_type", "education_place",
+            "education_type", "can_read_write", "worked_last_week", "temporarily_absent", "employment_status",
+            "workplace", "looked_for_work", "not_looking_reason", "available_two_weeks", "commute_frequency",
+            "transport", "work_place", "difficulty_onset",
+        ] + self.DIFFICULTIES)
+        selects(self, [
+            "birth_municipality", "first_municipality", "previous_municipality", "work_municipality",
+            "highest_education", "absent_reason", "income_main", "income_second",
+        ])
+
+        if self.instance.other_languages:
+            self.initial["language_list"] = self.instance.other_languages.split(",")
+
+    def place(self, cleaned, prefix):
+        # ne Kosove: komuna + vendbanimi; jashte: shteti
+        if cleaned.get(f"{prefix}_place") == "in_kosovo":
+            self.require(cleaned, [f"{prefix}_municipality", f"{prefix}_settlement"])
+            self.clear(cleaned, [f"{prefix}_country"])
+        elif cleaned.get(f"{prefix}_place") == "outside":
+            self.require(cleaned, [f"{prefix}_country"])
+            self.clear(cleaned, [f"{prefix}_municipality", f"{prefix}_settlement"])
+
+    def clean(self):
+        cleaned = super().clean()
+        age = self.age if self.age is not None else 0
+        female = self.member is not None and self.member.sex == "female"
+
+        # vendlindja, vendbanimi i pare, gjendja martesore, origjina
+        self.require(cleaned, ["birth_place", "first_place", "marital_status", "ethnicity", "religion",
+                               "mother_tongue", "present_census_night", "attending", "income_main"])
+        self.place(cleaned, "birth")
+        self.place(cleaned, "first")
+
+        for name in ["ethnicity", "religion"]:
+            if cleaned.get(name) == "other":
+                self.require(cleaned, [f"{name}_other"])
+            else:
+                self.clear(cleaned, [f"{name}_other"])
+
+        if cleaned.get("stateless"):
+            self.clear(cleaned, ["citizenship", "citizenship_2"])
+        else:
+            self.require(cleaned, ["citizenship"])
+
+        if cleaned.get("present_census_night") == "no":
+            self.require(cleaned, ["away_reason"])
+        else:
+            self.clear(cleaned, ["away_reason"])
+
+        # lindjet: veq grate 15+
+        if female and age >= 15:
+            self.require(cleaned, ["gave_birth", "had_abortions"])
+            if cleaned.get("gave_birth") == "yes":
+                self.require(cleaned, ["children_born_alive", "births_after_2010"])
+            else:
+                self.clear(cleaned, ["children_born_alive", "children_stillborn", "births_after_2010"])
+            if cleaned.get("had_abortions") == "yes":
+                self.require(cleaned, ["abortions"])
+            else:
+                self.clear(cleaned, ["abortions"])
+            if cleaned.get("births_after_2010") == "yes":
+                self.require(cleaned, ["born_after_2010", "child_died"])
+            else:
+                self.clear(cleaned, ["born_after_2010", "child_died"])
+            if cleaned.get("child_died") == "yes":
+                self.require(cleaned, ["children_died", "died_birth_month", "died_death_month"])
+            else:
+                self.clear(cleaned, ["children_died", "died_birth_month", "died_death_month"])
+        else:
+            self.clear(cleaned, self.BIRTHS)
+
+        # migrimi: 1+ vjec
+        if age >= 1:
+            self.require(cleaned, ["lived_elsewhere"])
+            if cleaned.get("lived_elsewhere") == "yes":
+                self.require(cleaned, ["previous_place", "moved_when", "move_reason"])
+                self.place(cleaned, "previous")
+            else:
+                self.clear(cleaned, self.MIGRATION[1:])
+        else:
+            self.clear(cleaned, self.MIGRATION)
+
+        # arsimi
+        if cleaned.get("attending") and cleaned.get("attending") not in ["nursery_none", PersonDetails.NOT_ATTENDING]:
+            self.require(cleaned, ["attending_type"])
+        else:
+            self.clear(cleaned, ["attending_type"])
+
+        if age >= 10:
+            self.require(cleaned, ["highest_education", "can_read_write"])
+            if cleaned.get("highest_education") and cleaned.get("highest_education") not in PersonDetails.NO_EDUCATION:
+                self.require(cleaned, ["education_place", "education_type"])
+                if cleaned.get("education_place") == "outside":
+                    self.require(cleaned, ["education_country"])
+                else:
+                    self.clear(cleaned, ["education_country"])
+            else:
+                self.clear(cleaned, ["education_place", "education_country", "education_type", "school_name", "school_profile"])
+        else:
+            self.clear(cleaned, self.EDUCATION)
+
+        # puna: 15+
+        if age >= 15:
+            self.require(cleaned, ["worked_last_week", "commute_frequency"])
+            worked = cleaned.get("worked_last_week")
+            did_not_work = worked == PersonDetails.DID_NOT_WORK
+
+            if did_not_work:
+                self.require(cleaned, ["temporarily_absent"])
+            else:
+                self.clear(cleaned, ["temporarily_absent"])
+
+            if cleaned.get("temporarily_absent") == "yes":
+                self.require(cleaned, ["absent_reason"])
+            else:
+                self.clear(cleaned, ["absent_reason"])
+
+            has_job = (worked and not did_not_work) or cleaned.get("temporarily_absent") == "yes"
+            if has_job:
+                self.require(cleaned, self.JOB)
+                self.clear(cleaned, ["looked_for_work", "not_looking_reason", "available_two_weeks"])
+            else:
+                self.clear(cleaned, self.JOB)
+                if did_not_work and cleaned.get("temporarily_absent") == "no":
+                    self.require(cleaned, ["looked_for_work", "available_two_weeks"])
+                    if cleaned.get("looked_for_work") == "no":
+                        self.require(cleaned, ["not_looking_reason"])
+                    else:
+                        self.clear(cleaned, ["not_looking_reason"])
+
+            # udhetimi deri te puna / shkolla
+            if cleaned.get("commute_frequency") and cleaned.get("commute_frequency") != PersonDetails.NOT_APPLICABLE:
+                self.require(cleaned, ["transport", "work_place"])
+                if cleaned.get("work_place") == "other_municipality":
+                    self.require(cleaned, ["work_municipality", "work_settlement"])
+                    self.clear(cleaned, ["work_country"])
+                elif cleaned.get("work_place") == "outside":
+                    self.require(cleaned, ["work_country"])
+                    self.clear(cleaned, ["work_municipality", "work_settlement"])
+                else:
+                    self.clear(cleaned, ["work_municipality", "work_settlement", "work_country"])
+            else:
+                self.clear(cleaned, self.TRAVEL)
+        else:
+            self.clear(cleaned, self.WORK)
+
+        # veshtiresite: kur jane shfaqe, veq nese ka ndonje
+        if any(cleaned.get(name) not in (None, "", "none") for name in self.DIFFICULTIES):
+            self.require(cleaned, ["difficulty_onset"])
+        else:
+            self.clear(cleaned, ["difficulty_onset"])
+
+        return cleaned
+
+    def save(self, commit=True):
+        details = super().save(commit=False)
+        details.other_languages = ",".join(self.cleaned_data.get("language_list") or [])
+        if commit:
+            details.save()
+        return details

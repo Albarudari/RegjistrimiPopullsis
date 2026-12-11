@@ -1,0 +1,13 @@
+{# vendi: ne Kosove (komuna, vendbanimi) ose jashte (shteti) #}
+{# perdoret me: include "regjistrimi/_place.html" with place=form.birth_place municipality=form.birth_municipality settlement=form.birth_settlement country=form.birth_country #}
+<div class="cs-q">
+    <span class="cs-label">{{ place.label }}</span>
+    {% include "regjistrimi/_chips.html" with field=place %}
+</div>
+<div class="cs-grid3 cs-q" data-show="{{ place.html_name }}=in_kosovo">
+    {% include "regjistrimi/_field.html" with field=municipality %}
+    {% include "regjistrimi/_field.html" with field=settlement %}
+</div>
+<div class="cs-grid3 cs-q" data-show="{{ place.html_name }}=outside">
+    {% include "regjistrimi/_field.html" with field=country %}
+</div>
