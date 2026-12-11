@@ -5,11 +5,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from pages.db.regjistrimi.models import Building, Dwelling, Household
+from pages.db.regjistrimi.models import Agriculture, Building, Dwelling, Household, Member, PersonDetails
 from pages.login.roles import CITIZEN, role_required
 from pages.logic.regjistrimi.building_service import find_existing, start_building
 
-from .forms import BuildingForm, DwellingForm, HouseholdForm, MemberFormSet, PinForm, VisitorFormSet
+from .forms import (
+    AgricultureForm, BuildingForm, DwellingForm, HouseholdForm, MemberFormSet, PersonForm, PinForm, VisitorFormSet,
+)
 
 
 # hapat e formularit (per listen majtas), si ne demo
@@ -42,14 +44,26 @@ def side_steps(building):
 
     # hapi 3 hapet veq kur banesa ka banore te zakonshem
     step3_open = step2_done and not dwelling.ends_interview
-    step3_done = step3_open and Household.objects.filter(dwelling=dwelling).exists()
+    household = Household.objects.filter(dwelling=dwelling).first() if step3_open else None
+    step3_done = household is not None
 
+    # hapi 4 (bujqesia) dhe 5 (personat) hapen pasi te ruhet hapi 3
+    step4_done = step3_done and Agriculture.objects.filter(household=household).exists()
+    step5_done = False
+    if step3_done:
+        member_count = household.members.count()
+        saved_count = PersonDetails.objects.filter(member__household=household).count()
+        step5_done = member_count > 0 and saved_count == member_count
+
+    ref = building.reference_number
     links = {
-        1: reverse("regjistrimi_building", args=[building.reference_number]),
-        2: reverse("regjistrimi_dwelling", args=[building.reference_number]) if step1_done and private else None,
-        3: reverse("regjistrimi_household", args=[building.reference_number]) if step3_open else None,
+        1: reverse("regjistrimi_building", args=[ref]),
+        2: reverse("regjistrimi_dwelling", args=[ref]) if step1_done and private else None,
+        3: reverse("regjistrimi_household", args=[ref]) if step3_open else None,
+        4: reverse("regjistrimi_agriculture", args=[ref]) if step3_done else None,
+        5: reverse("regjistrimi_people", args=[ref]) if step3_done else None,
     }
-    done = {1: step1_done, 2: step2_done, 3: step3_done}
+    done = {1: step1_done, 2: step2_done, 3: step3_done, 4: step4_done, 5: step5_done}
 
     # cilat hapa i shfaqim
     if not private:
@@ -199,8 +213,7 @@ def household(request, reference):
                     visitors.save()
                 else:
                     household.visitors.all().delete()
-            messages.success(request, "Step 3 saved. Agriculture comes next.")
-            return redirect("regjistrimi_household", reference=building.reference_number)
+            return redirect("regjistrimi_agriculture", reference=building.reference_number)
     else:
         form = HouseholdForm(instance=household)
 
@@ -227,4 +240,122 @@ def household(request, reference):
         "building": building,
         "steps": side_steps(building),
         "current_step": 3,
+    })
+
+
+
+def load_household(request, reference):
+    # merr regjistrimin e userit dhe ekonomine familjare (ose None nese s'osht ruajt hapi 3)
+    building = get_object_or_404(Building, reference_number=reference, user=request.user)
+    dwelling = Dwelling.objects.filter(building=building).first()
+    household = Household.objects.filter(dwelling=dwelling).first() if dwelling else None
+    return building, household
+
+
+# hapi 4: bujqesia (R2 3-7)
+@role_required(CITIZEN)
+def agriculture(request, reference):
+    building, household = load_household(request, reference)
+    if household is None:
+        messages.info(request, "Please finish the household questions first.")
+        return redirect("regjistrimi_household", reference=building.reference_number)
+
+    agri = Agriculture.objects.filter(household=household).first()
+
+    if request.method == "POST":
+        form = AgricultureForm(request.POST, instance=agri)
+        if form.is_valid():
+            agri = form.save(commit=False)
+            agri.household = household
+            agri.save()
+            return redirect("regjistrimi_people", reference=building.reference_number)
+    else:
+        form = AgricultureForm(instance=agri)
+
+    # rreshtat ha / ari per faqen
+    land_rows = [
+        ("Agricultural land", form["agri_ha"], form["agri_ari"]),
+        ("Forest land", form["forest_ha"], form["forest_ari"]),
+        ("Other land (yard, plot…)", form["other_ha"], form["other_ari"]),
+    ]
+    used_rows = [
+        ("Arable land, fields", form["arable_ha"], form["arable_ari"]),
+        ("Orchards", form["orchards_ha"], form["orchards_ari"]),
+        ("Vineyards", form["vineyards_ha"], form["vineyards_ari"]),
+        ("Nurseries", form["nurseries_ha"], form["nurseries_ari"]),
+        ("Meadows and pastures", form["meadows_ha"], form["meadows_ari"]),
+        ("Gardens", form["gardens_ha"], form["gardens_ari"]),
+        ("Fish pond area", form["fish_ha"], form["fish_ari"]),
+        ("Mushroom growing area", form["mushrooms_ha"], form["mushrooms_ari"]),
+    ]
+
+    return render(request, "regjistrimi/agriculture.html", {
+        "form": form,
+        "land_rows": land_rows,
+        "used_rows": used_rows,
+        "animals": [form[name] for name in AgricultureForm.ANIMALS],
+        "building": building,
+        "steps": side_steps(building),
+        "current_step": 4,
+    })
+
+
+# hapi 5: e hap personin e pare qe s'e ka plotesu ende
+@role_required(CITIZEN)
+def people(request, reference):
+    building, household = load_household(request, reference)
+    if household is None or not household.members.exists():
+        messages.info(request, "Please finish the household questions first.")
+        return redirect("regjistrimi_household", reference=building.reference_number)
+
+    member = household.members.filter(details__isnull=True).first() or household.members.first()
+    return redirect("regjistrimi_person", reference=building.reference_number, member_id=member.id)
+
+
+# hapi 5: pyetjet per nje person (R3)
+@role_required(CITIZEN)
+def person(request, reference, member_id):
+    building, household = load_household(request, reference)
+    if household is None:
+        messages.info(request, "Please finish the household questions first.")
+        return redirect("regjistrimi_household", reference=building.reference_number)
+
+    # veq anetaret e kesaj ekonomie familjare
+    member = get_object_or_404(Member, id=member_id, household=household)
+    details = PersonDetails.objects.filter(member=member).first()
+
+    if request.method == "POST":
+        form = PersonForm(request.POST, instance=details, member=member)
+        if form.is_valid():
+            details = form.save(commit=False)
+            details.member = member
+            details.save()
+
+            # vazhdo te personi tjeter qe s'osht plotesu
+            next_member = household.members.filter(details__isnull=True).first()
+            if next_member:
+                messages.success(request, f"Saved. Next: {next_member.first_name} {next_member.last_name}.")
+                return redirect("regjistrimi_person", reference=building.reference_number, member_id=next_member.id)
+            messages.success(request, "Everyone in the household is saved.")
+            return redirect("regjistrimi_person", reference=building.reference_number, member_id=member.id)
+    else:
+        form = PersonForm(instance=details, member=member)
+
+    # skedat lart: kush osht ruajt
+    saved_ids = set(PersonDetails.objects.filter(member__household=household).values_list("member_id", flat=True))
+    tabs = [{"member": m, "saved": m.id in saved_ids} for m in household.members.all()]
+
+    age = member.age if member.age is not None else 0
+    difficulties = [form[name] for name in PersonForm.DIFFICULTIES]
+
+    return render(request, "regjistrimi/person.html", {
+        "form": form,
+        "member": member,
+        "tabs": tabs,
+        "age": age,
+        "show_births": member.sex == "female" and age >= 15,
+        "difficulties": difficulties,
+        "building": building,
+        "steps": side_steps(building),
+        "current_step": 5,
     })

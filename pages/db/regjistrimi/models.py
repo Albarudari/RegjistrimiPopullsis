@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
@@ -439,6 +441,15 @@ class Member(models.Model):
     class Meta:
         ordering = ["id"]
 
+    @property
+    def age(self):
+        # mosha sot, prej dates se lindjes
+        if not self.date_of_birth:
+            return None
+        today = date.today()
+        born = self.date_of_birth
+        return today.year - born.year - ((today.month, today.day) < (born.month, born.day))
+
     def __str__(self):
         return f"{self.first_name} {self.last_name}"
 
@@ -469,3 +480,309 @@ class TemporaryResident(models.Model):
 
     def __str__(self):
         return f"{self.first_name} {self.last_name}"
+
+
+def ha_field(label):
+    # hektare (numer i plote)
+    return models.PositiveIntegerField(label, null=True, blank=True, validators=[MaxValueValidator(100000)])
+
+
+def ari_field(label):
+    # ari: 0-99 (100 ari = 1 ha)
+    return models.PositiveSmallIntegerField(label, null=True, blank=True, validators=[MaxValueValidator(99)])
+
+
+class Agriculture(models.Model):
+    # R2 3-7: toka dhe kafshet e ekonomise familjare
+    household = models.OneToOneField(Household, on_delete=models.CASCADE, related_name="agriculture")
+
+    # R2 3-4: toka ne dispozicion
+    has_land = models.CharField("Does the household have land available in Kosovo?", max_length=3, choices=YES_NO, blank=True)
+    agri_ha = ha_field("Agricultural land (ha)")
+    agri_ari = ari_field("Agricultural land (ari)")
+    forest_ha = ha_field("Forest land (ha)")
+    forest_ari = ari_field("Forest land (ari)")
+    other_ha = ha_field("Other land (ha)")
+    other_ari = ari_field("Other land (ari)")
+    holds_owner = models.BooleanField("Owner", default=False)
+    holds_rented = models.BooleanField("Rented", default=False)
+    holds_temporary = models.BooleanField("Temporary use", default=False)
+
+    # R2 4A-4B: toka bujqesore qe shfrytezohet
+    uses_agri_land = models.CharField("Do you use the agricultural land?", max_length=3, choices=YES_NO, blank=True)
+    arable_ha = ha_field("Arable land, fields (ha)")
+    arable_ari = ari_field("Arable land, fields (ari)")
+    orchards_ha = ha_field("Orchards (ha)")
+    orchards_ari = ari_field("Orchards (ari)")
+    vineyards_ha = ha_field("Vineyards (ha)")
+    vineyards_ari = ari_field("Vineyards (ari)")
+    nurseries_ha = ha_field("Nurseries (ha)")
+    nurseries_ari = ari_field("Nurseries (ari)")
+    meadows_ha = ha_field("Meadows and pastures (ha)")
+    meadows_ari = ari_field("Meadows and pastures (ari)")
+    gardens_ha = ha_field("Gardens (ha)")
+    gardens_ari = ari_field("Gardens (ari)")
+    fish_ha = ha_field("Fish pond area (ha)")
+    fish_ari = ari_field("Fish pond area (ari)")
+    mushrooms_ha = ha_field("Mushroom growing area (ha)")
+    mushrooms_ari = ari_field("Mushroom growing area (ari)")
+
+    # R2 5-6: kafshet
+    has_animals = models.CharField("Does the household keep livestock, poultry or bees?", max_length=3, choices=YES_NO, blank=True)
+    cattle = models.PositiveIntegerField("Cattle in total", null=True, blank=True)
+    dairy_cows = models.PositiveIntegerField("of which dairy cows", null=True, blank=True)
+    sheep = models.PositiveIntegerField("Sheep that have lambed", null=True, blank=True)
+    goats = models.PositiveIntegerField("Goats that have kidded", null=True, blank=True)
+    pigs = models.PositiveIntegerField("Pigs", null=True, blank=True)
+    equines = models.PositiveIntegerField("Horses, donkeys, mules", null=True, blank=True)
+    poultry = models.PositiveIntegerField("Poultry (hens, ducks, geese…)", null=True, blank=True)
+    beehives = models.PositiveIntegerField("Beehives", null=True, blank=True)
+
+    # R2 7
+    sold_products = models.CharField("Did the household sell its own farm or livestock products in the last 12 months?",
+                                     max_length=3, choices=YES_NO, blank=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Agriculture of {self.household}"
+
+
+# pjesa e vendit: ne Kosove apo jashte
+PLACE = [
+    ("in_kosovo", "In Kosovo"),
+    ("outside", "Outside Kosovo"),
+]
+MUNICIPALITY_CHOICES = [(m, m) for m in MUNICIPALITIES]
+MONTH_VALIDATOR = RegexValidator(r"^\d{4}-\d{2}$", "Use the format YYYY-MM.")
+DIFFICULTY = [
+    ("none", "No difficulty"),
+    ("some", "Some"),
+    ("a_lot", "A lot"),
+    ("cannot", "Cannot do it at all"),
+]
+INCOME = [
+    ("work", "Work (incl. own land or family business)"),
+    ("property", "Property or investments (rent, interest…)"),
+    ("pension", "Pension"),
+    ("remittances", "Money sent from abroad"),
+    ("scholarship", "Scholarship"),
+    ("social", "Social assistance and benefits"),
+    ("supported", "Supported by other people (not from abroad)"),
+    ("securities", "Securities / shares"),
+    ("other", "Other sources"),
+]
+
+
+class PersonDetails(models.Model):
+    # R3: pyetjet per secilin anetar te Listes 1
+    MARITAL = [
+        ("never", "Never married"),
+        ("married_civil", "Married (civil marriage)"),
+        ("married_no_civil", "Married (no civil marriage)"),
+        ("cohabiting", "Cohabiting"),
+        ("separated", "Separated, but legally married"),
+        ("widowed", "Widowed"),
+        ("divorced", "Divorced"),
+    ]
+    ETHNICITY = [
+        ("albanian", "Albanian"), ("serb", "Serb"), ("bosniak", "Bosniak"), ("turkish", "Turkish"),
+        ("roma", "Roma"), ("ashkali", "Ashkali"), ("egyptian", "Egyptian"), ("gorani", "Gorani"),
+        ("other", "Other"), ("no_answer", "Prefer not to answer"),
+    ]
+    RELIGION = [
+        ("islam", "Islam"), ("catholic", "Catholic"), ("orthodox", "Orthodox"),
+        ("other", "Other"), ("none", "No religion"), ("no_answer", "Prefer not to answer"),
+    ]
+    LANGUAGES = [
+        ("albanian", "Albanian"), ("serbian", "Serbian"), ("bosnian", "Bosnian"), ("turkish", "Turkish"),
+        ("romani", "Romani"), ("sign", "Sign language"), ("english", "English"), ("german", "German"),
+        ("french", "French"), ("other", "Other"),
+    ]
+    MOTHER_TONGUE = LANGUAGES[:6] + [("other", "Other")]
+    MOVE_REASONS = [
+        ("employment", "Employment"), ("education", "Education / training"), ("family", "Family"),
+        ("health", "Health"), ("living_conditions", "Better living conditions"),
+        ("war", "Because of the 1998/1999 war"), ("other", "Other"),
+    ]
+    NOT_ATTENDING = "not_attending"
+    ATTENDING = [
+        ("nursery_none", "Not attending nursery (age 0–3)"),
+        ("kindergarten", "Kindergarten (age 0–4)"),
+        ("pre_primary", "Pre-primary (age 5)"),
+        ("primary", "Primary (grades 1–5)"),
+        ("lower_secondary", "Lower secondary (grades 6–9)"),
+        ("gymnasium", "Upper secondary / gymnasium (grades 10–12/13)"),
+        ("vocational", "Upper secondary / vocational (grades 10–12/13)"),
+        ("bachelor", "Bachelor or equivalent"),
+        ("master", "Master or equivalent"),
+        ("doctorate", "Doctorate"),
+        (NOT_ATTENDING, "Not attending school"),
+    ]
+    EDUCATION_TYPES = [
+        ("public", "Public"), ("private", "Private"), ("public_private", "Public-private"),
+    ]
+    NO_EDUCATION = ["none", "not_completed"]
+    HIGHEST_EDUCATION = [
+        ("none", "No formal education"),
+        ("not_completed", "No completed level"),
+        ("primary_4_old", "Primary (4 grades, old system)"),
+        ("primary_5_new", "Primary (5 grades, new system)"),
+        ("lower_8_old", "Lower secondary (8 grades, old system)"),
+        ("lower_9_new", "Lower secondary (9 grades, new system)"),
+        ("upper_old", "Upper secondary (old system)"),
+        ("gymnasium_new", "Upper secondary / gymnasium (new system)"),
+        ("vocational_new", "Upper secondary / vocational (new system)"),
+        ("higher_school", "Higher school"),
+        ("faculty", "Faculty"),
+        ("bachelor", "Bachelor"),
+        ("master", "Master"),
+        ("doctorate", "Doctorate"),
+        ("other", "Other"),
+    ]
+    DID_NOT_WORK = "no"
+    WORKED = [
+        ("paid", "Yes, work for pay"),
+        ("own_business", "Yes, in my own or family business, or freelance"),
+        ("casual", "Yes, casual work for pay or benefit"),
+        ("farm_sale", "Yes, on a farm where at least part is sold or exchanged"),
+        ("farm_own", "Yes, on a farm where everything is for own use"),
+        (DID_NOT_WORK, "No, I did not work even one hour"),
+    ]
+    ABSENT_REASONS = [
+        ("sick", "Sick leave"), ("holidays", "Public holidays or annual leave"), ("maternity", "Maternity leave"),
+        ("training", "Education or training leave"), ("caring", "Caring for others, other personal absence"),
+        ("strike", "Strike or factory closure"), ("reduced", "Reduced economic activity"),
+        ("suspension", "Temporary lack of work or suspension"), ("other", "Other absence"),
+    ]
+    EMPLOYMENT_STATUS = [
+        ("employee", "Employee with a salary"),
+        ("employer", "Employer with paid employees"),
+        ("self_employed", "Self-employed without paid employees"),
+        ("family_worker", "Unpaid worker in a family business"),
+    ]
+    WORKPLACES = [
+        ("regular", "A regular workplace"), ("home", "Mainly at home"), ("none", "No regular workplace"),
+    ]
+    NOT_LOOKING = [
+        ("no_jobs", "Thinks no work is available"), ("student", "Pupil or student"), ("pensioner", "Pensioner"),
+        ("homemaker", "Homemaker"), ("unable", "Unable to work"), ("seasonal", "Seasonal worker"),
+        ("not_want", "Doesn't want to"), ("other", "Other reasons"),
+    ]
+    NOT_APPLICABLE = "not_applicable"
+    COMMUTE = [
+        ("daily", "Every day"), ("weekly_1_4", "1–4 times a week"), ("weekly", "Every week"),
+        ("monthly", "Every month"), (NOT_APPLICABLE, "Not applicable (not working or studying)"),
+    ]
+    TRANSPORT = [
+        ("walking", "Walking"), ("bus", "Bus"), ("car_driver", "Car, as driver"), ("car_passenger", "Car, as passenger"),
+        ("motorbike", "Motorbike"), ("bicycle", "Bicycle"), ("minibus", "Minibus"), ("van", "Van (kombi)"),
+        ("taxi", "Taxi"), ("train", "Train"), ("tractor", "Tractor"), ("animal", "Animal"),
+        ("e_scooter", "E-scooter"), ("other", "Other"),
+    ]
+    WORK_PLACES = [
+        ("same_municipality", "In Kosovo, in my municipality"),
+        ("other_municipality", "In Kosovo, in another municipality"),
+        ("outside", "Outside Kosovo"),
+    ]
+    ONSET = [
+        ("birth", "At birth"), ("before_5", "Before age 5"), ("5_14", "Age 5–14"), ("15_29", "Age 15–29"),
+        ("30_49", "Age 30–49"), ("50_69", "Age 50–69"), ("after_70", "After age 70"), ("unknown", "Don't know"),
+    ]
+
+    member = models.OneToOneField(Member, on_delete=models.CASCADE, related_name="details")
+
+    # R3 4-5: vendlindja, vendbanimi i pare, gjendja martesore
+    birth_place = models.CharField("Place of birth", max_length=10, choices=PLACE, blank=True)
+    birth_municipality = models.CharField("Municipality", max_length=50, choices=MUNICIPALITY_CHOICES, blank=True)
+    birth_settlement = models.CharField("Settlement", max_length=100, blank=True)
+    birth_country = CountryField("Country", blank=True)
+    first_place = models.CharField("First usual residence", max_length=10, choices=PLACE, blank=True)
+    first_municipality = models.CharField("Municipality", max_length=50, choices=MUNICIPALITY_CHOICES, blank=True)
+    first_settlement = models.CharField("Settlement", max_length=100, blank=True)
+    first_country = CountryField("Country", blank=True)
+    marital_status = models.CharField("Marital status", max_length=20, choices=MARITAL, blank=True)
+
+    # R3 6-8: lindjet (veq grate 15+)
+    gave_birth = models.CharField("Have you given birth to children?", max_length=3, choices=YES_NO, blank=True)
+    children_born_alive = models.PositiveSmallIntegerField("Number of children born alive", null=True, blank=True)
+    children_stillborn = models.PositiveSmallIntegerField("Number of children stillborn", null=True, blank=True)
+    had_abortions = models.CharField("Have you had abortions during your life?", max_length=3, choices=YES_NO, blank=True)
+    abortions = models.PositiveSmallIntegerField("Number of abortions", null=True, blank=True)
+    births_after_2010 = models.CharField("Have you given birth to live children after 2010?", max_length=3, choices=YES_NO, blank=True)
+    born_after_2010 = models.PositiveSmallIntegerField("Number born alive after 2010", null=True, blank=True)
+    child_died = models.CharField("Of the children born alive after 2010, has any died?", max_length=3, choices=YES_NO, blank=True)
+    children_died = models.PositiveSmallIntegerField("Number who died", null=True, blank=True)
+    died_birth_month = models.CharField("Month and year of birth", max_length=7, blank=True, validators=[MONTH_VALIDATOR])
+    died_death_month = models.CharField("Month and year of death", max_length=7, blank=True, validators=[MONTH_VALIDATOR])
+
+    # R3 9-13: etnia, feja, gjuha, shtetesia
+    ethnicity = models.CharField("Ethnicity", max_length=20, choices=ETHNICITY, blank=True)
+    ethnicity_other = models.CharField("Specify", max_length=100, blank=True)
+    religion = models.CharField("Religion", max_length=20, choices=RELIGION, blank=True)
+    religion_other = models.CharField("Specify", max_length=100, blank=True)
+    mother_tongue = models.CharField("Mother tongue", max_length=20, choices=MOTHER_TONGUE, blank=True)
+    # p.sh. "english,german" (me shume zgjedhje, te ndame me presje)
+    other_languages = models.CharField("Other languages you can speak", max_length=200, blank=True)
+    citizenship = CountryField("Citizenship", blank=True)
+    citizenship_2 = CountryField("Second citizenship (if dual)", blank=True)
+    stateless = models.BooleanField("Stateless", default=False)
+
+    # R3 14-19: prania dhe migrimi
+    present_census_night = models.CharField("Were you at your usual residence at midnight on census day?", max_length=3, choices=YES_NO, blank=True)
+    away_reason = models.CharField("Main reason you were away", max_length=20, choices=REASONS, blank=True)
+    lived_elsewhere = models.CharField("Have you ever lived in another usual residence?", max_length=3, choices=YES_NO, blank=True)
+    previous_place = models.CharField("Previous usual residence", max_length=10, choices=PLACE, blank=True)
+    previous_municipality = models.CharField("Municipality", max_length=50, choices=MUNICIPALITY_CHOICES, blank=True)
+    previous_settlement = models.CharField("Settlement", max_length=100, blank=True)
+    previous_country = CountryField("Country", blank=True)
+    moved_when = models.CharField("When did you last move to your current residence?", max_length=7, blank=True, validators=[MONTH_VALIDATOR])
+    move_reason = models.CharField("Main reason for moving", max_length=20, choices=MOVE_REASONS, blank=True)
+
+    # R3 20-23: arsimi
+    attending = models.CharField("What are you attending now?", max_length=20, choices=ATTENDING, blank=True)
+    attending_type = models.CharField("You are attending", max_length=20, choices=EDUCATION_TYPES, blank=True)
+    highest_education = models.CharField("Highest level of education completed", max_length=20, choices=HIGHEST_EDUCATION, blank=True)
+    education_place = models.CharField("Where did you complete it?", max_length=10, choices=PLACE, blank=True)
+    education_country = CountryField("Country", blank=True)
+    education_type = models.CharField("Type", max_length=20, choices=EDUCATION_TYPES, blank=True)
+    school_name = models.CharField("Secondary school / university", max_length=200, blank=True)
+    school_profile = models.CharField("Profile / field", max_length=200, blank=True)
+    can_read_write = models.CharField("Can you read and write?", max_length=3, choices=YES_NO, blank=True)
+
+    # R3 24-39: puna (15+)
+    worked_last_week = models.CharField("In the week before census day, did you do any work, even for one hour?", max_length=20, choices=WORKED, blank=True)
+    temporarily_absent = models.CharField("Do you have a job or business you were temporarily away from?", max_length=3, choices=YES_NO, blank=True)
+    absent_reason = models.CharField("Why weren't you working that week?", max_length=20, choices=ABSENT_REASONS, blank=True)
+    employment_status = models.CharField("In your main job, you are", max_length=20, choices=EMPLOYMENT_STATUS, blank=True)
+    employer_name = models.CharField("Full name of the firm / institution / organisation", max_length=200, blank=True)
+    economic_activity = models.CharField("Its main economic activity", max_length=200, blank=True)
+    occupation = models.CharField("Your occupation in the main job", max_length=200, blank=True)
+    hours_last_week = models.PositiveSmallIntegerField("Hours worked in the main job that week", null=True, blank=True, validators=[MaxValueValidator(168)])
+    usual_hours = models.PositiveSmallIntegerField("Usual hours per week in the main job", null=True, blank=True, validators=[MaxValueValidator(168)])
+    workplace = models.CharField("Your workplace is", max_length=20, choices=WORKPLACES, blank=True)
+    looked_for_work = models.CharField("Did you take any concrete step to look for paid work in the last 4 weeks?", max_length=3, choices=YES_NO, blank=True)
+    not_looking_reason = models.CharField("Main reason you haven't looked for work", max_length=20, choices=NOT_LOOKING, blank=True)
+    available_two_weeks = models.CharField("If you found work, could you start within the next two weeks?", max_length=3, choices=YES_NO, blank=True)
+    commute_frequency = models.CharField("How often do you travel from home to work / school / university?", max_length=20, choices=COMMUTE, blank=True)
+    transport = models.CharField("Transport you use most often", max_length=20, choices=TRANSPORT, blank=True)
+    work_place = models.CharField("Where do you work or study?", max_length=20, choices=WORK_PLACES, blank=True)
+    work_municipality = models.CharField("Municipality", max_length=50, choices=MUNICIPALITY_CHOICES, blank=True)
+    work_settlement = models.CharField("Settlement", max_length=100, blank=True)
+    work_country = CountryField("Country", blank=True)
+
+    # R3 40-42: veshtiresite dhe burimet e jeteses
+    difficulty_seeing = models.CharField("Seeing, even with glasses", max_length=10, choices=DIFFICULTY, default="none")
+    difficulty_hearing = models.CharField("Hearing, even with a hearing aid", max_length=10, choices=DIFFICULTY, default="none")
+    difficulty_walking = models.CharField("Walking or climbing steps", max_length=10, choices=DIFFICULTY, default="none")
+    difficulty_remembering = models.CharField("Learning, concentrating or remembering", max_length=10, choices=DIFFICULTY, default="none")
+    difficulty_self_care = models.CharField("Daily self-care (dressing, washing, eating)", max_length=10, choices=DIFFICULTY, default="none")
+    difficulty_communicating = models.CharField("Communicating (understanding others or being understood)", max_length=10, choices=DIFFICULTY, default="none")
+    difficulty_onset = models.CharField("When did these difficulties appear?", max_length=20, choices=ONSET, blank=True)
+    income_main = models.CharField("Main source of living in the last 12 months", max_length=20, choices=INCOME, blank=True)
+    income_second = models.CharField("Second main source", max_length=20, choices=INCOME, blank=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Details of {self.member}"
