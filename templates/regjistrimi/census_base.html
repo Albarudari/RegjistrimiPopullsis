@@ -45,9 +45,18 @@
     .cs-blk-title { font-size: 18px; font-weight: bold; }
     .cs-q { margin-top: 18px; }
     .cs-label { display: block; font-size: 14px; font-weight: bold; margin-bottom: 8px; }
-    .cs-label em { font-style: normal; color: #b58863; font-size: 12px; margin-right: 6px; }
+    .cs-label em { display: none; }   /* pa numra te pyetjeve */
+    .cs-label small { font-weight: normal; color: #3d4d55; }
+    .cs-hint { font-size: 13px; color: #3d4d55; margin: 4px 0 10px; }
     .cs-grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
     .cs-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .cs-grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+
+    /* fushat ne rresht: etiketat poshte, kutite ne te njejten lartesi */
+    .cs-grid2 > div, .cs-grid3 > div, .cs-grid4 > div { display: flex; flex-direction: column; }
+    .cs-grid2 > div > .cs-label, .cs-grid3 > div > .cs-label, .cs-grid4 > div > .cs-label {
+        flex: 1; display: flex; flex-direction: column; justify-content: flex-end;
+    }
 
     .cs-card input[type="text"], .cs-card input[type="number"], .cs-card select {
         width: 100%; height: 44px; border: 2px solid #d3c3b9; border-radius: 8px;
@@ -59,10 +68,11 @@
         border: 2px solid #e6dcd5; border-radius: 8px; background: #f7f3f0;
     }
 
-    /* radio butonat si karta */
+    /* radio dhe checkbox butonat si karta */
     .cs-choices { display: flex; flex-wrap: wrap; gap: 10px; }
     .cs-choice {
-        position: relative; border: 2px solid #d3c3b9; border-radius: 10px; padding: 11px 16px;
+        position: relative; min-height: 44px; display: inline-flex; align-items: center;
+        border: 2px solid #d3c3b9; border-radius: 10px; padding: 0 16px;
         font-size: 14px; cursor: pointer; background: #ffffff;
     }
     .cs-choice:hover { border-color: #b58863; }

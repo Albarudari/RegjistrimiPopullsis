@@ -3,36 +3,89 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
+# 38 komunat e Kosoves
+MUNICIPALITIES = [
+    "Deçan", "Dragash", "Ferizaj", "Fushë Kosovë", "Gjakovë", "Gjilan", "Drenas (Gllogoc)",
+    "Graçanicë", "Hani i Elezit", "Istog", "Junik", "Kaçanik", "Kamenicë", "Klinë", "Kllokot",
+    "Leposaviq", "Lipjan", "Malishevë", "Mamushë", "Mitrovicë e Jugut", "Mitrovicë e Veriut",
+    "Novobërdë", "Obiliq", "Partesh", "Pejë", "Podujevë", "Prishtinë", "Prizren", "Rahovec",
+    "Ranillug", "Shtërpcë", "Shtime", "Skënderaj", "Suharekë", "Viti", "Vushtrri",
+    "Zubin Potok", "Zveçan",
+]
+
+YES_NO = [
+    ("yes", "Yes"),
+    ("no", "No"),
+]
+
+
 class Building(models.Model):
-    # R1 pyetja 3: lloji i ndertese
-    HOUSE = "house"
-    APARTMENT_BUILDING = "apartment_building"
-    MIXED = "mixed"
+    # privat apo banim kolektiv (dorm, spital psikiatrik, jetimore, burg...)
+    PRIVATE = "private"
     COLLECTIVE = "collective"
-    OTHER = "other"
-    BUILDING_TYPES = [
-        (HOUSE, "Family house"),
-        (APARTMENT_BUILDING, "Apartment building"),
-        (MIXED, "Residential and business"),
+    PLACE_KINDS = [
+        (PRIVATE, "Private dwelling"),
         (COLLECTIVE, "Collective living quarters"),
-        (OTHER, "Other"),
     ]
 
-    # R1 pyetja 4: per qka perdoret
-    BUILDING_USES = [
-        ("living", "Living only"),
-        ("living_business", "Living and business"),
-        ("business", "Mainly business"),
-        ("not_used", "Not in use"),
+    # R1 1A
+    RESIDENTIAL = "residential"
+    NON_RESIDENTIAL = "non_residential"
+    RESIDENTIAL_CHOICES = [
+        (RESIDENTIAL, "Residential building"),
+        (NON_RESIDENTIAL, "Non-residential building"),
     ]
 
-    # C1 pyetja 97: lloji i banimit kolektiv
-    COLLECTIVE_TYPES = [
-        ("dormitory", "Student dormitory"),
-        ("elderly_home", "Care home for the elderly"),
-        ("hospital", "Hospital"),
-        ("prison", "Prison"),
+    # R1 2: lloji i ndertese
+    BUILDING_TYPES = [
+        ("detached", "Detached house"),
+        ("semi_detached", "Semi-detached house"),
+        ("row", "Row of houses (3+ joined, each with its own entrance)"),
+        ("apartment_block", "Apartment building / block"),
         ("other", "Other"),
+    ]
+
+    # R1 5: materiali i mureve
+    WALL_OTHER = "other"
+    WALL_MATERIALS = [
+        ("concrete", "Concrete or reinforced concrete"),
+        ("concrete_blocks", "Concrete blocks"),
+        ("brick_stone", "Bricks and/or stone"),
+        ("mixed", "Mixed material"),
+        ("red_white_blocks", "Red and white blocks"),
+        (WALL_OTHER, "Other"),
+    ]
+
+    # C1 1: lloji i banimit kolektiv
+    COLLECTIVE_TYPES = [
+        ("hotel", "Hotel / motel"),
+        ("institution", "Institution"),
+        ("camp", "Camp"),
+        ("social_housing", "Social housing"),
+        ("shelter", "Shelter"),
+        ("other", "Other"),
+    ]
+
+    # C1 2: pronesia e ndertese
+    COLLECTIVE_OWNERSHIP = [
+        ("state", "State (e.g. public health institutions)"),
+        ("private", "Private"),
+        ("other", "Other"),
+    ]
+
+    # C1 8: lloji i institucionit (4 te paret: dorm, spital psikiatrik, jetimore, burg)
+    INSTITUTION_TYPES = [
+        ("dormitory", "Student dormitory"),
+        ("psychiatric", "Psychiatric hospital, home for people with disabilities"),
+        ("orphanage", "Orphanage, children's home"),
+        ("prison", "Prison, correctional home"),
+        ("hospital", "Hospital, sanatorium, care home"),
+        ("elderly", "Home for the elderly"),
+        ("barracks", "Military and police barracks"),
+        ("monastery", "Monastery"),
+        ("workers", "Workers' housing"),
+        ("refugee_camp", "Refugee camp"),
+        ("other", "Other (incl. welfare housing, e.g. for homeless people)"),
     ]
 
     # draft deri sa te dergohet krejt formulari
@@ -48,31 +101,58 @@ class Building(models.Model):
     reference_number = models.CharField("Reference number", max_length=20, unique=True, null=True, blank=True, editable=False)
     status = models.CharField(max_length=20, choices=STATUSES, default=DRAFT)
 
-    # pyetja 1: adresa (vjen prej Google, useri munet me rregullu)
+    # adresa (vjen prej Google, useri munet me rregullu)
     address = models.CharField("Address from the map", max_length=255, blank=True)
-    municipality = models.CharField("Municipality", max_length=100, blank=True)
+    municipality = models.CharField("Municipality", max_length=50, choices=[(m, m) for m in MUNICIPALITIES], blank=True)
     settlement = models.CharField("Settlement", max_length=100, blank=True)
     street = models.CharField("Street", max_length=150, blank=True)
-    house_number = models.CharField("Number", max_length=10, blank=True)
+    house_number = models.CharField("Building no.", max_length=10, blank=True)
+    entrance_number = models.CharField("Entrance no.", max_length=10, blank=True)
+    dwelling_number = models.CharField("Dwelling / house no.", max_length=10, blank=True)
 
-    # pyetja 2: lokacioni prej pinit
+    # lokacioni prej pinit
     latitude = models.DecimalField(max_digits=9, decimal_places=6,
                                    validators=[MinValueValidator(-90), MaxValueValidator(90)])
     longitude = models.DecimalField(max_digits=9, decimal_places=6,
                                     validators=[MinValueValidator(-180), MaxValueValidator(180)])
     pin_moved = models.BooleanField("Pin moved manually", default=False)
 
-    # pyetjet 3-5 (bosh deri sa useri e plotson hapin 1)
-    building_type = models.CharField("Type of building", max_length=30, choices=BUILDING_TYPES, blank=True)
-    building_use = models.CharField("Building use", max_length=30, choices=BUILDING_USES, blank=True)
-    dwelling_units = models.PositiveSmallIntegerField("Dwelling units in the building", null=True, blank=True,
-                                                      validators=[MinValueValidator(1), MaxValueValidator(1000)])
+    # privat apo kolektiv (bosh deri sa useri e plotson hapin 1)
+    place_kind = models.CharField("What kind of place is this?", max_length=20, choices=PLACE_KINDS, blank=True)
 
-    # C1/C2, veq per banim kolektiv (pyetjet 95, 97, 98, 99)
-    collective_name = models.CharField("Name of the institution", max_length=150, blank=True)
-    collective_type = models.CharField("Type of collective quarters", max_length=30, choices=COLLECTIVE_TYPES, blank=True)
-    collective_residents = models.PositiveIntegerField("People living there", null=True, blank=True)
-    collective_households = models.PositiveSmallIntegerField("Collective households", null=True, blank=True)
+    # --- ndertesa private (R1 1A-8) ---
+    is_residential = models.CharField("Is it a residential building?", max_length=20, choices=RESIDENTIAL_CHOICES, blank=True)
+    building_type = models.CharField("Type of building", max_length=20, choices=BUILDING_TYPES, blank=True)
+    legalised = models.CharField("Is the house / dwelling legalised?", max_length=3, choices=YES_NO, blank=True)
+    dwellings_owned = models.PositiveSmallIntegerField("Dwellings you own in Kosovo", null=True, blank=True,
+                                                       validators=[MaxValueValidator(100)])
+    year_built = models.PositiveSmallIntegerField("Year the building was built", null=True, blank=True)
+    floors = models.PositiveSmallIntegerField("Number of floors", null=True, blank=True,
+                                              validators=[MinValueValidator(1), MaxValueValidator(100)])
+    wall_material = models.CharField("Material of the outside walls", max_length=20, choices=WALL_MATERIALS, blank=True)
+    wall_material_other = models.CharField("Other material", max_length=100, blank=True)
+    has_insulation = models.BooleanField("Insulation", default=False)
+    has_facade = models.BooleanField("Facade", default=False)
+    has_basement = models.BooleanField("Basement", default=False)
+    has_garage = models.BooleanField("Garage", default=False)
+    has_solar_panels = models.BooleanField("Solar panels", default=False)
+    has_lift = models.CharField("Does the building have a lift?", max_length=3, choices=YES_NO, blank=True)
+
+    # privat edhe kolektiv (R1 8, C1 3)
+    has_ramp = models.CharField("Access for people with disabilities, incl. a ramp?", max_length=3, choices=YES_NO, blank=True)
+
+    # --- banim kolektiv (C1) ---
+    collective_type = models.CharField("Type of collective living quarters", max_length=20, choices=COLLECTIVE_TYPES, blank=True)
+    collective_ownership = models.CharField("Ownership of the building", max_length=20, choices=COLLECTIVE_OWNERSHIP, blank=True)
+    collective_buildings = models.PositiveSmallIntegerField("Number of buildings at the site", null=True, blank=True)
+    private_households = models.PositiveSmallIntegerField("Private households living here permanently", null=True, blank=True)
+    private_household_members = models.PositiveSmallIntegerField("Members of those private households", null=True, blank=True)
+    has_institutional = models.CharField("Is there any institutional / collective household here?", max_length=3, choices=YES_NO, blank=True)
+    # p.sh. "dormitory,prison" (me shume zgjedhje, te ndame me presje)
+    institution_types = models.CharField("Type of institutional household", max_length=255, blank=True)
+    institutional_households = models.PositiveSmallIntegerField("How many institutional households", null=True, blank=True)
+    institutional_residents = models.PositiveIntegerField("Total usual residents in them", null=True, blank=True)
+    temporarily_present = models.PositiveIntegerField("Total temporarily present", null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
