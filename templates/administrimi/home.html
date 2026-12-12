@@ -7,15 +7,35 @@
     <h1>Map</h1>
 </section>
 
-<!-- harta vjen ma von kur ti shton Gerta pinat -->
-<div class="kpi-grid">
-    <a href="{% url 'administrimi_citizens' %}" class="kpi-card">
-        <span class="kpi-label">Citizen accounts</span>
-        <span class="kpi-number">{{ accounts }}</span>
-    </a>
-    <a href="{% url 'administrimi_help' %}?status=open" class="kpi-card">
-        <span class="kpi-label">Open help requests</span>
-        <span class="kpi-number">{{ open_help }}</span>
-    </a>
+<!-- harta e madhe, kartat rrin siper saj -->
+<div style="position: relative; height: 640px; border-radius: 22px; overflow: hidden; border: 1px solid #D3C3B9;">
+    <div id="admin-map" style="position: absolute; inset: 0;"></div>
+
+    <!-- kartat me numra mbi harte, kerkimi i adresave shtohet ketu siper tyre -->
+    <div style="position: absolute; top: 16px; left: 16px; z-index: 5; display: flex; gap: 12px;">
+        <a href="{% url 'administrimi_citizens' %}" class="kpi-card" style="min-width: 200px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);">
+            <span class="kpi-label">Citizen accounts</span>
+            <span class="kpi-number">{{ accounts }}</span>
+        </a>
+        <a href="{% url 'administrimi_help' %}?status=open" class="kpi-card" style="min-width: 200px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);">
+            <span class="kpi-label">Open help requests</span>
+            <span class="kpi-number">{{ open_help }}</span>
+        </a>
+    </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // harta satelit, e qendrume ne Kosove
+    function initAdminMap() {
+        new google.maps.Map(document.getElementById("admin-map"), {
+            center: { lat: 42.6026, lng: 20.9030 },
+            zoom: 9,
+            mapTypeId: "satellite",
+        });
+    }
+</script>
+<!-- celesi vjen prej .env permes view, kurre direkt ne kod -->
+<script async src="https://maps.googleapis.com/maps/api/js?key={{ maps_key }}&callback=initAdminMap"></script>
 {% endblock %}

@@ -1,8 +1,10 @@
+from django.conf import settings
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
+
 
 from pages.login.roles import ADMIN, SUPERVISOR, has_role, role_required
 from pages.logic.administrimi.citizens import (
@@ -43,12 +45,14 @@ from .forms import HelpRequestForm
 
 
 # krejt ekipi hyn ketu
+# krejt ekipi hyn ketu
 @role_required(ADMIN, SUPERVISOR)
 def home(request):
-    # harta vjen ma von, tash veq numrat
+    # harta e Google, pinat e familjeve i shtojm kur ta lidhim me modelin e Gertes
     return render(request, "administrimi/home.html", {
         "accounts": count_citizens(),
         "open_help": count_open_help(),
+        "maps_key": settings.GOOGLE_MAPS_API_KEY,
     })
 
 @role_required(ADMIN, SUPERVISOR)
@@ -78,7 +82,7 @@ def citizens(request):
     paginator = Paginator(users, 25)
     page_obj = paginator.get_page(request.GET.get("page"))
 
-    # teksti nen search: qka osht filtru
+    # teksti perfuni search: qka osht filtru
     filters_on = []
     if role:
         filters_on.append(dict(ROLE_CHOICES)[role])
@@ -89,7 +93,7 @@ def citizens(request):
     if date_from or date_to:
         filters_on.append("Joined " + (date_from or "…") + " to " + (date_to or "…"))
 
-    # butoni i sortimit kalon te tjetri n'rradhe
+    # butoni i sortimit kalon te tjetri ne rradhe
     keys = [s[0] for s in SORTS]
     next_sort = keys[(keys.index(sort) + 1) % len(keys)]
 
@@ -134,7 +138,7 @@ def citizen_detail(request, user_id):
     })
 
 
-# kjo faqe osht publike, s'ka nevoj me u logu
+# kjo faqe osht publike, nuk ka nevoj me u logu
 def help_page(request):
     if request.method == "POST":
         form = HelpRequestForm(request.POST)
@@ -177,7 +181,7 @@ def help_requests(request):
     paginator = Paginator(help_list, 25)
     page_obj = paginator.get_page(request.GET.get("page"))
 
-    # kerkesa e hapur djathtas: ajo e klikume, ose e para n'liste
+    # kerkesa e hapur djathtas: ajo e klikume, ose e para ne liste
     selected = None
     sel = request.GET.get("sel", "")
     if sel.isdigit():
@@ -185,7 +189,7 @@ def help_requests(request):
     if selected is None and page_obj.object_list:
         selected = page_obj.object_list[0]
 
-    # teksti nen search: qka osht filtru
+    # teksti perfuni search: qka osht filtru
     filters_on = []
     if who:
         filters_on.append(dict(WHO_CHOICES)[who])
@@ -194,7 +198,7 @@ def help_requests(request):
     if topic:
         filters_on.append(dict(TOPIC_CHOICES)[topic])
 
-    # mbas veprimit kthehemi n'te njejten pamje
+    # mbas veprimit kthehemi ne te njejten pamje
     back = request.GET.copy()
     if selected:
         back["sel"] = selected.id
