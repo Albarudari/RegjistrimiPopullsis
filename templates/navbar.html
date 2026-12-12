@@ -1,8 +1,12 @@
+{% load static %}
 <nav class="navbar">
 
     <a href="{% url 'home' %}" class="logo">
-        <span class="logo-icon">PR</span>
-        <span class="logo-text">Population Registry</span>
+        <img src="{% static 'images/logo.png' %}" alt="" class="logo-img">
+        <span class="logo-text">
+            Population Registry
+            <small>Republic of Kosovo</small>
+        </span>
     </a>
 
     <ul class="nav-links">
@@ -39,6 +43,8 @@
                 <a href="{% url 'regjistrimi_home' %}"
                    class="{% if request.resolver_match.url_name == 'regjistrimi_home' %}active{% endif %}">Registration</a>
             </li>
+                        <li><a href="{% url 'help' %}">Information <span class="nav-arrow"></span></a></li>
+            <li><a href="#">About</a></li>
         {% else %}
             <!-- vizitori -->
             <li><a href="#">About</a></li>
@@ -51,7 +57,10 @@
         <!-- logout duhet me kon forme (POST), jo link -->
         <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
-            <button type="submit" class="login-btn">Logout</button>
+            <button type="submit" class="login-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="13" height="16" rx="3"/><path d="M12 12h9M18 9l3 3-3 3"/></svg>
+                Logout
+            </button>
         </form>
     {% else %}
         <a href="{% url 'login' %}" class="login-btn">Login</a>
