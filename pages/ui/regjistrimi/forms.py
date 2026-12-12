@@ -4,7 +4,7 @@ from django.utils import timezone
 
 from pages.db.regjistrimi.models import (
     MUNICIPALITIES, Agriculture, Building, Dwelling, Household, Member, PersonDetails, TemporaryResident,
-    WarDamage, WarVictim,
+    MemberAbroad, WarDamage, WarVictim,
 )
 from pages.login.validators import normalize_phone
 
@@ -743,3 +743,64 @@ WarVictimFormSet = forms.inlineformset_factory(
     WarDamage, WarVictim, form=WarVictimForm,
     extra=0, can_delete=True,
 )
+
+
+
+class AbroadForm(forms.ModelForm):
+    # S1: veq pyetja Yes / No; anetaret jane ne formset
+    class Meta:
+        model = Household
+        fields = ["has_members_abroad"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        radios(self, ["has_members_abroad"])
+        self.fields["has_members_abroad"].required = True
+
+
+class MemberAbroadForm(forms.ModelForm):
+    class Meta:
+        model = MemberAbroad
+        exclude = ["household"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        selects(self, ["sex", "family_status", "reason", "visits", "employment", "education",
+                       "marital_status", "property_in_kosovo"])
+        self.fields["year_of_birth"].widget.attrs["placeholder"] = "1998"
+        self.fields["year_left"].widget.attrs["placeholder"] = "2016"
+
+    def clean(self):
+        cleaned = super().clean()
+        this_year = timezone.now().year
+        born, left = cleaned.get("year_of_birth"), cleaned.get("year_left")
+        if born and born > this_year:
+            self.add_error("year_of_birth", "Enter a real year.")
+        if left and left > this_year:
+            self.add_error("year_left", "Enter a real year.")
+        if born and left and left < born:
+            self.add_error("year_left", "They can't have left before they were born.")
+        return cleaned
+
+
+class BaseAbroadFormSet(forms.BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        # nese u tha "Yes", duhet te pakten nje person
+        filled = [f for f in self.forms
+                  if f.cleaned_data and not (self.can_delete and self._should_delete_form(f))]
+        if not filled:
+            raise ValidationError("Add at least one person who lives outside Kosovo.")
+
+
+MemberAbroadFormSet = forms.inlineformset_factory(
+    Household, MemberAbroad, form=MemberAbroadForm, formset=BaseAbroadFormSet,
+    extra=0, can_delete=True,
+)
+
+
+class ReviewForm(forms.Form):
+    confirm = forms.BooleanField(
+        label="I confirm the answers are true and complete for everyone in this household.",
+        error_messages={"required": "Tick the confirmation first."},
+    )

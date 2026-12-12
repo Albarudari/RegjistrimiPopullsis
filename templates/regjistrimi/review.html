@@ -1,0 +1,122 @@
+{% extends "regjistrimi/census_base.html" %}
+
+{% block title %}Review · {{ building.reference_number }}{% endblock %}
+
+{% block extra_head %}
+{{ block.super }}
+<style>
+    .cs-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 22px 0 6px; }
+    .cs-stat { background: #f7f3f0; border-radius: 10px; padding: 14px 16px; }
+    .cs-stat span { display: block; font-size: 13px; color: #3d4d55; }
+    .cs-stat b { display: block; font-size: 18px; margin-top: 4px; }
+    .cs-sum { display: flex; justify-content: space-between; gap: 20px; padding: 10px 0; border-bottom: 1px solid #f0e8e2; font-size: 15px; }
+    .cs-sum span:first-child { color: #3d4d55; }
+    .cs-sum span:last-child { text-align: right; }
+    .cs-edit { font-size: 14px; color: #b58863; font-weight: bold; text-decoration: none; }
+    .cs-check { display: flex; gap: 10px; font-size: 15px; margin: 22px 0 4px; align-items: flex-start; cursor: pointer; }
+    .cs-check input { accent-color: #10232a; width: 18px; height: 18px; margin-top: 1px; }
+    .cs-done { text-align: center; padding: 30px 0 10px; }
+    .cs-done-icon { width: 76px; height: 76px; border-radius: 50%; background: #b58863; margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; }
+    .cs-ref { font-size: 32px; font-weight: bold; letter-spacing: 2px; margin: 12px 0 8px; }
+    .cs-missing { margin: 8px 0 0 18px; font-size: 14px; }
+</style>
+{% endblock %}
+
+{% block step %}
+    {% if building.status == "submitted" %}
+        <!-- U dergua -->
+        <div class="cs-done">
+            <div class="cs-done-icon">
+                <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#10232a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+            </div>
+            <div class="cs-h">Census form submitted</div>
+            <div class="cs-s">Keep this reference number</div>
+            <div class="cs-ref">{{ building.reference_number }}</div>
+            <div class="cs-s">Submitted on {{ building.submitted_at|date:"d M Y, H:i" }}. The answers can no longer be changed.</div>
+            <p style="margin-top:20px"><a class="cs-back" href="{% url 'regjistrimi_home' %}">&larr; Back to map</a></p>
+        </div>
+    {% else %}
+        <div class="cs-k">LAST STEP</div>
+        <div class="cs-h">Check and submit</div>
+        <div class="cs-s">Once you submit, the answers go to the census office and can no longer be changed.</div>
+
+        {% if missing %}
+            <div class="cs-msg error" style="margin-top:18px">
+                These steps aren't finished yet:
+                <ul class="cs-missing">
+                    {% for step in missing %}
+                        <li>{% if step.url %}<a href="{{ step.url }}">{{ step.title }}</a>{% else %}{{ step.title }} (coming later){% endif %}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        <div class="cs-stats">
+            <div class="cs-stat"><span>Building</span><b>{{ building.get_building_type_display|default:building.get_place_kind_display|default:"—" }}</b></div>
+            <div class="cs-stat"><span>Dwelling</span><b>{% if dwelling.rooms %}{{ dwelling.rooms }} rooms · {{ dwelling.floor_area }} m²{% else %}—{% endif %}</b></div>
+            <div class="cs-stat"><span>Members</span><b>{{ members|length }}</b></div>
+            <div class="cs-stat"><span>Living abroad</span><b>{% if household %}{{ household.members_abroad.count }}{% else %}—{% endif %}</b></div>
+        </div>
+
+        <!-- Ndertesa -->
+        <div class="cs-blk">
+            <div class="cs-row-head" style="display:flex;justify-content:space-between">
+                <div class="cs-blk-title">The building</div>
+                <a class="cs-edit" href="{% url 'regjistrimi_building' building.reference_number %}">Edit</a>
+            </div>
+            <div class="cs-sum"><span>Address</span><span>{{ building.street }} {{ building.house_number }}, {{ building.settlement }}, {{ building.municipality }}</span></div>
+            <div class="cs-sum"><span>Kind of place</span><span>{{ building.get_place_kind_display|default:"—" }}</span></div>
+            {% if building.place_kind == "private" %}
+                <div class="cs-sum"><span>Year built · floors</span><span>{{ building.year_built|default:"—" }} · {{ building.floors|default:"—" }}</span></div>
+                <div class="cs-sum"><span>Walls</span><span>{{ building.get_wall_material_display|default:"—" }}</span></div>
+            {% else %}
+                <div class="cs-sum"><span>Type</span><span>{{ building.get_collective_type_display|default:"—" }}</span></div>
+            {% endif %}
+        </div>
+
+        <!-- Banesa -->
+        {% if dwelling %}
+        <div class="cs-blk">
+            <div style="display:flex;justify-content:space-between">
+                <div class="cs-blk-title">Your dwelling</div>
+                <a class="cs-edit" href="{% url 'regjistrimi_dwelling' building.reference_number %}">Edit</a>
+            </div>
+            <div class="cs-sum"><span>Use</span><span>{{ dwelling.get_usage_display|default:dwelling.get_dwelling_type_display }}</span></div>
+            {% if not dwelling.ends_interview %}
+                <div class="cs-sum"><span>Utilities</span><span>{{ dwelling.get_water_supply_display }} · {{ dwelling.get_toilet_display }} · {{ dwelling.get_sewage_display }}</span></div>
+                <div class="cs-sum"><span>Heating</span><span>{{ dwelling.get_heating_display }}{% if dwelling.heating_energy %} · {{ dwelling.get_heating_energy_display }}{% endif %}</span></div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Ekonomia familjare -->
+        {% if household %}
+        <div class="cs-blk">
+            <div style="display:flex;justify-content:space-between">
+                <div class="cs-blk-title">Your household</div>
+                <a class="cs-edit" href="{% url 'regjistrimi_household' building.reference_number %}">Edit</a>
+            </div>
+            {% for row in members %}
+                <div class="cs-sum">
+                    <span>{{ row.member.first_name }} {{ row.member.last_name }} · {{ row.member.get_relation_display }}, {{ row.member.age }} years</span>
+                    <span>{% if row.saved %}Personal questions saved{% else %}<a href="{% url 'regjistrimi_person' building.reference_number row.member.id %}">Answer the personal questions</a>{% endif %}</span>
+                </div>
+            {% endfor %}
+            <div class="cs-sum"><span>Temporarily present</span><span>{% if household.has_visitors == "yes" %}{{ household.visitors.count }}{% else %}None{% endif %}</span></div>
+            <div class="cs-sum"><span>Ownership</span><span>{{ household.get_ownership_display|default:"—" }}</span></div>
+            <div class="cs-sum"><span>Agriculture</span><span>{% if agriculture %}Land: {{ agriculture.get_has_land_display }} · Animals: {{ agriculture.get_has_animals_display }}{% else %}Not answered{% endif %}</span></div>
+            <div class="cs-sum"><span>Members abroad</span><span>{% if household.has_members_abroad %}{{ household.members_abroad.count }}{% else %}Not answered{% endif %}</span></div>
+            <div class="cs-sum"><span>War damage 1998/1999</span><span>{% if war_damage %}Economic: {{ war_damage.get_economic_damage_display }} · Human losses: {{ war_damage.get_human_losses_display }}{% else %}Not answered{% endif %}</span></div>
+        </div>
+        {% endif %}
+
+        <!-- Konfirmimi -->
+        <label class="cs-check">{{ form.confirm }} {{ form.confirm.label }}</label>
+        {{ form.confirm.errors }}
+
+        <div class="cs-foot">
+            <a class="cs-back" href="{% url 'regjistrimi_home' %}">&larr; Back to map</a>
+            <button type="submit" class="cs-btn" id="save-btn" {% if missing %}disabled title="Finish the steps above first"{% endif %}>Submit census form</button>
+        </div>
+    {% endif %}
+{% endblock %}

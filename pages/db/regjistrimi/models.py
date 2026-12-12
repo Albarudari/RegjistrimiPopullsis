@@ -103,6 +103,7 @@ class Building(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="buildings")
     reference_number = models.CharField("Reference number", max_length=20, unique=True, null=True, blank=True, editable=False)
     status = models.CharField(max_length=20, choices=STATUSES, default=DRAFT)
+    submitted_at = models.DateTimeField("Submitted at", null=True, blank=True)
 
     # adresa (vjen prej Google, useri munet me rregullu)
     address = models.CharField("Address from the map", max_length=255, blank=True)
@@ -348,6 +349,9 @@ class Household(models.Model):
 
     # nje banese munet me pas disa ekonomi familjare (Dwelling 1..* Household)
     dwelling = models.ForeignKey(Dwelling, on_delete=models.CASCADE, related_name="household_records")
+
+    # S1: a ka anetare qe jetojne jashte Kosoves
+    has_members_abroad = models.CharField("Does anyone from your household now live outside Kosovo?", max_length=3, choices=YES_NO, blank=True)
 
     # Lista 2: a ka vizitore
     has_visitors = models.CharField("Are there any visitors staying in the household?", max_length=3, choices=YES_NO, blank=True)
@@ -839,6 +843,72 @@ class WarVictim(models.Model):
     status = models.CharField("What happened", max_length=20, choices=STATUSES)
     date_of_birth = models.DateField("Date of birth", null=True, blank=True)
     date_of_event = models.DateField("Date of death / disappearance", null=True, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.full_name
+
+
+
+class MemberAbroad(models.Model):
+    # S1: anetaret e ekonomise familjare qe jetojne jashte Kosoves
+    EMIGRATION_REASONS = [
+        ("employment", "Employment"),
+        ("social_welfare", "Social welfare"),
+        ("education", "Education / training"),
+        ("family", "Family reunification"),
+        ("war", "War '98–'99"),
+        ("health", "Health"),
+        ("other", "Other"),
+    ]
+    VISITS = [
+        ("yearly", "Once a year"),
+        ("twice_yearly", "Two or more times a year"),
+        ("2_5_years", "Once every 2–5 years"),
+        ("6_9_years", "Once every 6–9 years"),
+        ("10_years", "Every 10 years or more"),
+    ]
+    EMPLOYMENT = [
+        ("unemployed", "Unemployed"),
+        ("employed", "Employed"),
+        ("self_employed", "Self-employed"),
+        ("retired", "Retired"),
+    ]
+    EDUCATION = [
+        ("low", "Low (primary)"),
+        ("medium", "Medium (secondary)"),
+        ("high", "High (university)"),
+        ("none", "No education"),
+    ]
+    MARITAL = [
+        ("not_married", "Not married"),
+        ("married", "Married"),
+        ("cohabiting", "Cohabiting"),
+    ]
+    PROPERTY = [
+        ("yes", "Yes"),
+        ("no", "No"),
+        ("shared", "Yes, shared with family in Kosovo"),
+    ]
+
+    household = models.ForeignKey(Household, on_delete=models.CASCADE, related_name="members_abroad")
+    full_name = models.CharField("First and last name", max_length=200)
+    sex = models.CharField("Sex", max_length=10, choices=SEXES)
+    family_status = models.CharField("Family status", max_length=2, choices=Member.FAMILY_STATUSES)
+    year_of_birth = models.PositiveSmallIntegerField("Year of birth", validators=[MinValueValidator(1900)])
+    country_of_birth = CountryField("Country of birth")
+    citizenship = CountryField("Citizenship")
+    citizenship_2 = CountryField("Second citizenship", blank=True)
+    year_left = models.PositiveSmallIntegerField("Year they left Kosovo", validators=[MinValueValidator(1900)])
+    country_now = CountryField("Country where they live now")
+    reason = models.CharField("Reason for emigrating", max_length=20, choices=EMIGRATION_REASONS)
+    visits = models.CharField("How often they visit Kosovo", max_length=20, choices=VISITS)
+    employment = models.CharField("Employment status", max_length=20, choices=EMPLOYMENT)
+    education = models.CharField("Education completed", max_length=20, choices=EDUCATION)
+    marital_status = models.CharField("Marital status", max_length=20, choices=MARITAL)
+    property_in_kosovo = models.CharField("Property in Kosovo?", max_length=10, choices=PROPERTY)
 
     class Meta:
         ordering = ["id"]

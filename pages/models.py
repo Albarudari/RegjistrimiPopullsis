@@ -3,5 +3,5 @@ from pages.login.models import User
 from pages.db.administrimi.models import HelpRequest
 from pages.db.regjistrimi.models import (
     Building, Dwelling, Household, Member, TemporaryResident, Agriculture, PersonDetails,
-    WarDamage, WarVictim,
+    WarDamage, WarVictim, MemberAbroad,
 )

@@ -1,0 +1,32 @@
+{# nje anetar qe jeton jashte Kosoves (nje rresht i formset-it) #}
+<div class="cs-row">
+    <div class="cs-row-head">
+        <b>{{ f.full_name.value|default:"New person" }}</b>
+        {% if f.DELETE %}<label class="cs-remove">{{ f.DELETE }} Remove</label>{% endif %}
+    </div>
+    {% for hidden in f.hidden_fields %}{{ hidden }}{% endfor %}
+    {{ f.non_field_errors }}
+    <div class="cs-grid4">
+        {% include "regjistrimi/_field.html" with field=f.full_name %}
+        {% include "regjistrimi/_field.html" with field=f.sex %}
+        {% include "regjistrimi/_field.html" with field=f.family_status %}
+        {% include "regjistrimi/_field.html" with field=f.year_of_birth %}
+    </div>
+    <div class="cs-grid4 cs-q">
+        {% include "regjistrimi/_field.html" with field=f.country_of_birth %}
+        {% include "regjistrimi/_field.html" with field=f.citizenship %}
+        {% include "regjistrimi/_field.html" with field=f.citizenship_2 %}
+        {% include "regjistrimi/_field.html" with field=f.year_left %}
+    </div>
+    <div class="cs-grid4 cs-q">
+        {% include "regjistrimi/_field.html" with field=f.country_now %}
+        {% include "regjistrimi/_field.html" with field=f.reason %}
+        {% include "regjistrimi/_field.html" with field=f.visits %}
+        {% include "regjistrimi/_field.html" with field=f.employment %}
+    </div>
+    <div class="cs-grid4 cs-q">
+        {% include "regjistrimi/_field.html" with field=f.education %}
+        {% include "regjistrimi/_field.html" with field=f.marital_status %}
+        {% include "regjistrimi/_field.html" with field=f.property_in_kosovo %}
+    </div>
+</div>

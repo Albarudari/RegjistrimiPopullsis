@@ -1,0 +1,78 @@
+{% extends "regjistrimi/census_base.html" %}
+
+{% block title %}Members abroad · {{ building.reference_number }}{% endblock %}
+
+{% block extra_head %}
+{{ block.super }}
+<style>
+    /* karta per secilin person */
+    .cs-row { border: 2px solid #e6dcd5; border-radius: 12px; padding: 16px 18px; margin-top: 12px; background: #fbf8f6; }
+    .cs-row-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 15px; }
+    .cs-row .cs-label { font-size: 12px; margin-bottom: 5px; }
+    .cs-removed { opacity: 0.4; }
+    .cs-remove { font-size: 14px; cursor: pointer; display: flex; gap: 6px; align-items: center; }
+    .cs-btn2 {
+        margin-top: 12px; background: #ffffff; color: #10232a; border: 2px solid #10232a;
+        border-radius: 8px; padding: 9px 16px; font-size: 14px; font-weight: bold; cursor: pointer;
+    }
+    .cs-btn2:hover { background: #f7f3f0; }
+</style>
+{% endblock %}
+
+{% block step %}
+        <div class="cs-k">STEP 6</div>
+        <div class="cs-h">Members living outside Kosovo</div>
+        <div class="cs-s">Household members whose usual residence is now abroad. They don't answer the personal questions.</div>
+
+        <div class="cs-blk">
+            <div class="cs-q" style="margin-top:0">
+                <span class="cs-label">{{ form.has_members_abroad.label }}</span>
+                {% include "regjistrimi/_chips.html" with field=form.has_members_abroad %}
+            </div>
+
+            <div data-show="has_members_abroad=yes">
+                {{ people_abroad.management_form }}
+                {% if people_abroad.non_form_errors %}
+                    <p class="cs-msg error">{{ people_abroad.non_form_errors|join:" " }}</p>
+                {% endif %}
+                <div id="abroad-list">
+                    {% for f in people_abroad %}
+                        {% include "regjistrimi/_abroad_person.html" %}
+                    {% endfor %}
+                </div>
+                <template id="abroad-empty">
+                    {% include "regjistrimi/_abroad_person.html" with f=people_abroad.empty_form %}
+                </template>
+                <button type="button" class="cs-btn2" data-add="abroad">+ Add member abroad</button>
+            </div>
+        </div>
+
+        <div class="cs-foot">
+            <a class="cs-back" href="{% url 'regjistrimi_people' building.reference_number %}">&larr; About each person</a>
+            <button type="submit" class="cs-btn" id="save-btn">Save and continue &rarr;</button>
+        </div>
+{% endblock %}
+
+{% block step_scripts %}
+{% include "regjistrimi/_show_script.html" %}
+<script>
+    // "Remove": karta zbehet (fshihet kur ruhet)
+    document.addEventListener("change", () => {
+        document.querySelectorAll('input[name$="-DELETE"]').forEach(box => {
+            box.closest(".cs-row").classList.toggle("cs-removed", box.checked);
+        });
+    });
+
+    // "+ Add member abroad": shton nje karte te re
+    document.querySelectorAll("[data-add]").forEach(button => {
+        button.addEventListener("click", () => {
+            const prefix = button.dataset.add;
+            const total = document.getElementById(`id_${prefix}-TOTAL_FORMS`);
+            const html = document.getElementById(`${prefix}-empty`).innerHTML.replace(/__prefix__/g, total.value);
+            document.getElementById(`${prefix}-list`).insertAdjacentHTML("beforeend", html);
+            total.value = Number(total.value) + 1;
+            updateShown();
+        });
+    });
+</script>
+{% endblock %}
