@@ -11,4 +11,5 @@ urlpatterns = [
     path("building/<str:reference>/agriculture/", views.agriculture, name="regjistrimi_agriculture"),
     path("building/<str:reference>/people/", views.people, name="regjistrimi_people"),
     path("building/<str:reference>/people/<int:member_id>/", views.person, name="regjistrimi_person"),
+    path("building/<str:reference>/war/", views.war, name="regjistrimi_war"),
 ]

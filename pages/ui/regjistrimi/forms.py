@@ -4,7 +4,9 @@ from django.utils import timezone
 
 from pages.db.regjistrimi.models import (
     MUNICIPALITIES, Agriculture, Building, Dwelling, Household, Member, PersonDetails, TemporaryResident,
+    WarDamage, WarVictim,
 )
+from pages.login.validators import normalize_phone
 
 
 class PinForm(forms.Form):
@@ -675,3 +677,69 @@ class PersonForm(StepForm):
         if commit:
             details.save()
         return details
+
+
+
+class WarDamageForm(StepForm):
+    COUNTS = ["killed", "missing", "wounded", "imprisoned"]
+    NUMBER_FIELDS = COUNTS
+
+    class Meta:
+        model = WarDamage
+        exclude = ["household"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        radios(self, ["economic_damage", "damage_amount", "human_losses", "other_consequences"])
+        selects(self, ["damage_municipality"])
+        for name in self.COUNTS:
+            self.fields[name].widget.attrs.update({"min": 0, "placeholder": "0"})
+        self.fields["contact_phone"].widget.attrs["placeholder"] = "+383 44 000 000"
+
+    def clean_contact_phone(self):
+        # numri nuk osht i detyrueshem; nese shkruhet, e kontrollojme
+        value = self.cleaned_data["contact_phone"].strip()
+        return normalize_phone(value) if value else ""
+
+    def clean(self):
+        cleaned = super().clean()
+        self.require(cleaned, ["economic_damage", "human_losses", "other_consequences"])
+
+        if cleaned.get("economic_damage") == "yes":
+            self.require(cleaned, ["damage_municipality", "damage_settlement", "damage_amount"])
+        else:
+            self.clear(cleaned, ["damage_municipality", "damage_settlement", "damage_amount"])
+
+        if cleaned.get("human_losses") == "yes":
+            if not any(cleaned.get(name) for name in self.COUNTS):
+                self.add_error("killed", "Enter at least one number.")
+        else:
+            self.clear(cleaned, self.COUNTS)
+        return cleaned
+
+
+class WarVictimForm(forms.ModelForm):
+    class Meta:
+        model = WarVictim
+        fields = ["full_name", "sex", "status", "date_of_birth", "date_of_event"]
+        widgets = {
+            "date_of_birth": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "date_of_event": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        selects(self, ["sex", "status"])
+
+    def clean(self):
+        cleaned = super().clean()
+        born, event = cleaned.get("date_of_birth"), cleaned.get("date_of_event")
+        if born and event and event < born:
+            self.add_error("date_of_event", "This date can't be before the date of birth.")
+        return cleaned
+
+
+WarVictimFormSet = forms.inlineformset_factory(
+    WarDamage, WarVictim, form=WarVictimForm,
+    extra=0, can_delete=True,
+)

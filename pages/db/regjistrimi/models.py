@@ -786,3 +786,62 @@ class PersonDetails(models.Model):
 
     def __str__(self):
         return f"Details of {self.member}"
+
+
+
+class WarDamage(models.Model):
+    # R4: demet nga lufta 28.02.1998 - 11.06.1999
+    DAMAGE_AMOUNTS = [
+        ("up_to_10k", "Up to €10,000"),
+        ("10k_20k", "€10,000 to €20,000"),
+        ("20k_40k", "€20,000 to €40,000"),
+        ("over_40k", "Over €40,000"),
+    ]
+
+    household = models.OneToOneField(Household, on_delete=models.CASCADE, related_name="war_damage")
+
+    # R4 1-2: demet ekonomike
+    economic_damage = models.CharField("Did your household have economic damage as a result of the war?", max_length=3, choices=YES_NO, blank=True)
+    damage_municipality = models.CharField("Municipality", max_length=50, choices=MUNICIPALITY_CHOICES, blank=True)
+    damage_settlement = models.CharField("Settlement", max_length=100, blank=True)
+    damage_amount = models.CharField("Destroyed property (approximate amount)", max_length=20, choices=DAMAGE_AMOUNTS, blank=True)
+
+    # R4 3-4: humbjet njerezore
+    human_losses = models.CharField("Did your household have human losses as a result of the war?", max_length=3, choices=YES_NO, blank=True)
+    killed = models.PositiveSmallIntegerField("Killed", null=True, blank=True)
+    missing = models.PositiveSmallIntegerField("Missing", null=True, blank=True)
+    wounded = models.PositiveSmallIntegerField("Wounded", null=True, blank=True)
+    imprisoned = models.PositiveSmallIntegerField("Imprisoned", null=True, blank=True)
+
+    # R4 5: pasoja tjera
+    other_consequences = models.CharField("Other consequences (torture, violence, psychological effects…)?", max_length=3, choices=YES_NO, blank=True)
+
+    contact_phone = models.CharField("Contact phone number", max_length=16, blank=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"War damage of {self.household}"
+
+
+class WarVictim(models.Model):
+    # personat e vrare, te zhdukur, te plagosur ose te burgosur
+    STATUSES = [
+        ("killed", "Killed"),
+        ("missing", "Missing"),
+        ("wounded", "Wounded"),
+        ("imprisoned", "Imprisoned"),
+    ]
+
+    war_damage = models.ForeignKey(WarDamage, on_delete=models.CASCADE, related_name="victims")
+    full_name = models.CharField("First and last name", max_length=200)
+    sex = models.CharField("Sex", max_length=10, choices=SEXES)
+    status = models.CharField("What happened", max_length=20, choices=STATUSES)
+    date_of_birth = models.DateField("Date of birth", null=True, blank=True)
+    date_of_event = models.DateField("Date of death / disappearance", null=True, blank=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.full_name

@@ -5,12 +5,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from pages.db.regjistrimi.models import Agriculture, Building, Dwelling, Household, Member, PersonDetails
+from pages.db.regjistrimi.models import Agriculture, Building, Dwelling, Household, Member, PersonDetails, WarDamage
 from pages.login.roles import CITIZEN, role_required
 from pages.logic.regjistrimi.building_service import find_existing, start_building
 
 from .forms import (
     AgricultureForm, BuildingForm, DwellingForm, HouseholdForm, MemberFormSet, PersonForm, PinForm, VisitorFormSet,
+    WarDamageForm, WarVictimFormSet,
 )
 
 
@@ -62,8 +63,10 @@ def side_steps(building):
         3: reverse("regjistrimi_household", args=[ref]) if step3_open else None,
         4: reverse("regjistrimi_agriculture", args=[ref]) if step3_done else None,
         5: reverse("regjistrimi_people", args=[ref]) if step3_done else None,
+        7: reverse("regjistrimi_war", args=[ref]) if step3_done else None,
     }
-    done = {1: step1_done, 2: step2_done, 3: step3_done, 4: step4_done, 5: step5_done}
+    step7_done = step3_done and WarDamage.objects.filter(household=household).exists()
+    done = {1: step1_done, 2: step2_done, 3: step3_done, 4: step4_done, 5: step5_done, 7: step7_done}
 
     # cilat hapa i shfaqim
     if not private:
@@ -358,4 +361,47 @@ def person(request, reference, member_id):
         "building": building,
         "steps": side_steps(building),
         "current_step": 5,
+    })
+
+
+
+# hapi 7: demet nga lufta 1998/1999 (R4)
+@role_required(CITIZEN)
+def war(request, reference):
+    building, household = load_household(request, reference)
+    if household is None:
+        messages.info(request, "Please finish the household questions first.")
+        return redirect("regjistrimi_household", reference=building.reference_number)
+
+    damage = WarDamage.objects.filter(household=household).first() or WarDamage(household=household)
+
+    if request.method == "POST":
+        form = WarDamageForm(request.POST, instance=damage)
+        victims = WarVictimFormSet(request.POST, instance=damage, prefix="victims")
+
+        # personat kontrollohen veq nese ka humbje njerezore
+        has_losses = request.POST.get("human_losses") == "yes"
+        victims_ok = victims.is_valid() if has_losses else True
+
+        if form.is_valid() and victims_ok:
+            with transaction.atomic():
+                damage = form.save()
+                if has_losses:
+                    victims.instance = damage
+                    victims.save()
+                else:
+                    damage.victims.all().delete()
+            messages.success(request, "Step 7 saved. The review comes next.")
+            return redirect("regjistrimi_war", reference=building.reference_number)
+    else:
+        form = WarDamageForm(instance=damage)
+        victims = WarVictimFormSet(instance=damage, prefix="victims")
+
+    return render(request, "regjistrimi/war.html", {
+        "form": form,
+        "victims": victims,
+        "counts": [form[name] for name in WarDamageForm.COUNTS],
+        "building": building,
+        "steps": side_steps(building),
+        "current_step": 7,
     })
