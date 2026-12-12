@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 
+{% block main_class %}full-width{% endblock %}
+
 {# baza e perbashket per krejt hapat e formularit #}
 
 {% block extra_head %}
 <style>
     .cs-page {
-        padding: 36px 50px 60px;
-        max-width: 1400px;
-        margin: 0 auto;
+        padding: 24px 32px 40px;
         display: grid;
-        grid-template-columns: 300px 1fr;
-        gap: 28px;
-        align-items: start;
-        color: #10232a;
+        grid-template-columns: 340px 1fr;
+        gap: 24px;
+        align-items: stretch;
+        color: #02111e;
     }
 
     /* kolona majtas */
     .cs-side { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 16px; }
-    .cs-loc { background: #10232a; color: #d3c3b9; border-radius: 14px; padding: 22px; }
+    .cs-loc { background: #02111e; color: #d3c3b9; border-radius: 14px; padding: 22px; }
     .cs-k { font-size: 12px; letter-spacing: 1.5px; color: #b58863; font-weight: bold; }
     .cs-loc-address { font-size: 17px; font-weight: bold; color: #ffffff; margin-top: 10px; line-height: 1.4; }
     .cs-loc-meta { font-size: 14px; color: #a79e9c; margin-top: 6px; line-height: 1.6; }
@@ -30,12 +30,12 @@
         display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold;
     }
     .cs-step small { display: block; font-size: 12px; }
-    .cs-step.on { background: #10232a; color: #ffffff; }
+    .cs-step.on { background: #02111e; color: #ffffff; }
     .cs-step.on small { color: #a79e9c; }
-    .cs-step.on span.num { background: #b58863; border-color: #b58863; color: #10232a; }
+    .cs-step.on span.num { background: #b58863; border-color: #b58863; color: #02111e; }
     a.cs-step { text-decoration: none; }
     a.cs-step:hover { background: #f7f3f0; }
-    .cs-step.done span.num { background: #b58863; border-color: #b58863; color: #10232a; }
+    .cs-step.done span.num { background: #b58863; border-color: #b58863; color: #02111e; }
 
     /* karta djathtas */
     .cs-card { background: #ffffff; border-radius: 14px; padding: 30px 34px; border: 1px solid #c9b8ac; }
@@ -60,7 +60,7 @@
 
     .cs-card input[type="text"], .cs-card input[type="number"], .cs-card select {
         width: 100%; height: 44px; border: 2px solid #d3c3b9; border-radius: 8px;
-        padding: 0 12px; font-size: 15px; color: #10232a; background: #ffffff;
+        padding: 0 12px; font-size: 15px; color: #02111e; background: #ffffff;
     }
     .cs-card input:focus, .cs-card select:focus { outline: none; border-color: #b58863; }
     .cs-readonly {
@@ -77,11 +77,11 @@
     }
     .cs-choice:hover { border-color: #b58863; }
     .cs-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-    .cs-choice:has(input:checked) { border-color: #10232a; background: #f7f3f0; font-weight: bold; }
+    .cs-choice:has(input:checked) { border-color: #02111e; background: #f7f3f0; font-weight: bold; }
     .cs-choice:has(input:focus-visible) { outline: 2px solid #b58863; outline-offset: 2px; }
 
     .cs-note { background: #f7f3f0; border-radius: 10px; padding: 18px 20px; margin-top: 18px; }
-    .cs-stop { background: #10232a; color: #d3c3b9; border-radius: 10px; padding: 14px 18px; margin-top: 16px; font-size: 14px; }
+    .cs-stop { background: #02111e; color: #d3c3b9; border-radius: 10px; padding: 14px 18px; margin-top: 16px; font-size: 14px; }
 
     .cs-card .errorlist { list-style: none; margin: 6px 0 0; padding: 0; color: #C0392B; font-size: 13px; font-weight: bold; }
     .cs-msg { margin-bottom: 18px; padding: 12px 16px; border-left: 4px solid #b58863; background: #f7f3f0; font-size: 14px; }
@@ -89,16 +89,16 @@
 
     .cs-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 30px; padding-top: 22px; border-top: 1px solid #e6dcd5; }
     .cs-btn {
-        background: #10232a; color: #ffffff; border: none; border-radius: 8px;
+        background: #02111e; color: #ffffff; border: none; border-radius: 8px;
         padding: 13px 24px; font-size: 15px; font-weight: bold; cursor: pointer;
     }
     .cs-btn:hover { background: #3d4d55; }
     .cs-btn:disabled { opacity: 0.7; cursor: wait; }
-    .cs-back { color: #10232a; font-size: 15px; }
+    .cs-back { color: #02111e; font-size: 15px; }
 
     @media (max-width: 960px) {
         .cs-page { grid-template-columns: 1fr; padding: 20px 15px; }
-        .cs-side { position: static; }
+            .cs-side { align-self: start; position: sticky; top: 20px; display: flex; flex-direction: column; gap: 16px; }
         .cs-grid4, .cs-grid3 { grid-template-columns: 1fr 1fr; }
     }
 </style>
