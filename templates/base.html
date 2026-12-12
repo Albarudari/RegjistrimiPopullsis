@@ -6,6 +6,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Population Registry{% endblock %}</title>
+
+    <!-- fontet per navbar dhe faqen kryesore -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@700&display=swap">
+
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
 
     <!-- Extra CSS for a single page (for example MapLibre) -->
@@ -16,11 +21,11 @@
     {% include 'navbar.html' %}
 
         <main class="{% block main_class %}{% endblock %}">
-       
+
         {% block content %}{% endblock %}
     </main>
 
-    
+
     {% block scripts %}{% endblock %}
 
 </body>
