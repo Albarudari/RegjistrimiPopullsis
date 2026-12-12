@@ -44,39 +44,39 @@
             <small>Progress of household registrations</small>
         </div>
     </div>
+    <!-- footer-i mbi foton e Prishtines -->
+    <footer class="pr-foot">
+        <div class="pr-foot-grid">
+            <div>
+                <h3>Population Registry of Kosovo</h3>
+                <p>An online census platform where citizens of Kosovo, at home and abroad,
+                   register their household, and the population is counted with each person counted once.</p>
+            </div>
+            <div>
+                <h3>About</h3>
+                <p>About the project</p>
+                <p>How it works</p>
+                <p>Who should register</p>
+            </div>
+            <div>
+                <h3>Help</h3>
+                <p>Frequently asked questions</p>
+                <!-- te faqja Help -->
+                <p><a href="{% url 'help' %}">Contact us</a></p>
+                <p>Privacy</p>
+            </div>
+            <div>
+                <h3>Contact</h3>
+                <p>help@census.example</p>
+                <p>Monday to Friday, 08:00 to 16:00</p>
+            </div>
+        </div>
+
+        <div class="pr-foot-bottom">
+            <span>Student project, UBT 2026. All data is invented.</span>
+            <span>We'll never ask for your password by email or phone, but we accept DYNERA.</span>
+        </div>
+    </footer>
 </section>
 
-<!-- info poshte -->
-<footer class="home-footer">
-    <div class="home-footer-grid">
-        <div>
-            <h3>Population Registry of Kosovo</h3>
-            <p>An online census platform where citizens of Kosovo, at home and abroad,
-               register their household, and the population is counted with each person counted once.</p>
-        </div>
-        <div>
-            <h3>About</h3>
-            <p>About the project</p>
-            <p>How it works</p>
-            <p>Who should register</p>
-        </div>
-        <div>
-            <h3>Help</h3>
-            <p>Frequently asked questions</p>
-            <!-- te faqja Help -->
-            <p><a href="{% url 'help' %}">Contact us</a></p>
-            <p>Privacy</p>
-        </div>
-        <div>
-            <h3>Contact</h3>
-            <p>help@census.example</p>
-            <p>Monday to Friday, 08:00 to 16:00</p>
-        </div>
-    </div>
-
-    <div class="home-footer-bottom">
-        <span>Student project, UBT 2026. All data is invented.</span>
-        <span>We'll never ask for your password by email or phone, but we accept food.</span>
-    </div>
-</footer>
 {% endblock %}
