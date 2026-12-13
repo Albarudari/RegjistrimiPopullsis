@@ -1,10 +1,28 @@
+from django.conf import settings
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
-from pages.login.roles import ADMIN, SUPERVISOR, has_role, role_required
+from pages.login.roles import ADMIN, SUPERVISOR, has_role, is_main_supervisor, role_required
+from pages.logic.administrimi.census import (
+    PERIOD_SHOW,
+    PERIOD_SORTS,
+    change_dates,
+    countdown,
+    create_period,
+    current_period,
+    day_label,
+    end_now,
+    list_periods,
+    period_progress,
+    period_years,
+    start_now,
+)
+from pages.logic.administrimi.dashboard import map_data
+
 from pages.logic.administrimi.citizens import (
     ROLE_CHOICES,
     SORTS,
@@ -45,11 +63,20 @@ from .forms import HelpRequestForm
 # krejt ekipi hyn ketu
 @role_required(ADMIN, SUPERVISOR)
 def home(request):
-    # harta vjen ma von, tash veq numrat
+    # filtri i pinave dhe a shihen panelet, krejt prej URL-se
+    status = request.GET.get("status", "")
+    period = current_period()
     return render(request, "administrimi/home.html", {
         "accounts": count_citizens(),
-        "open_help": count_open_help(),
+        "period": period,
+        "left": countdown(period) if period else None,
+        "data": map_data(status),
+        "status": status,
+        "panels_on": request.GET.get("panels") != "off",
+        "maps_key": settings.GOOGLE_MAPS_API_KEY,
     })
+
+    
 
 @role_required(ADMIN, SUPERVISOR)
 def citizens(request):
@@ -78,7 +105,7 @@ def citizens(request):
     paginator = Paginator(users, 25)
     page_obj = paginator.get_page(request.GET.get("page"))
 
-    # teksti nen search: qka osht filtru
+    # teksti perfuni search: qka osht filtru
     filters_on = []
     if role:
         filters_on.append(dict(ROLE_CHOICES)[role])
@@ -89,7 +116,7 @@ def citizens(request):
     if date_from or date_to:
         filters_on.append("Joined " + (date_from or "…") + " to " + (date_to or "…"))
 
-    # butoni i sortimit kalon te tjetri n'rradhe
+    # butoni i sortimit kalon te tjetri ne rradhe
     keys = [s[0] for s in SORTS]
     next_sort = keys[(keys.index(sort) + 1) % len(keys)]
 
@@ -134,7 +161,7 @@ def citizen_detail(request, user_id):
     })
 
 
-# kjo faqe osht publike, s'ka nevoj me u logu
+# kjo faqe osht publike, nuk ka nevoj me u logu
 def help_page(request):
     if request.method == "POST":
         form = HelpRequestForm(request.POST)
@@ -177,7 +204,7 @@ def help_requests(request):
     paginator = Paginator(help_list, 25)
     page_obj = paginator.get_page(request.GET.get("page"))
 
-    # kerkesa e hapur djathtas: ajo e klikume, ose e para n'liste
+    # kerkesa e hapur djathtas: ajo e klikume, ose e para ne liste
     selected = None
     sel = request.GET.get("sel", "")
     if sel.isdigit():
@@ -185,7 +212,7 @@ def help_requests(request):
     if selected is None and page_obj.object_list:
         selected = page_obj.object_list[0]
 
-    # teksti nen search: qka osht filtru
+    # teksti perfuni search: qka osht filtru
     filters_on = []
     if who:
         filters_on.append(dict(WHO_CHOICES)[who])
@@ -194,7 +221,7 @@ def help_requests(request):
     if topic:
         filters_on.append(dict(TOPIC_CHOICES)[topic])
 
-    # mbas veprimit kthehemi n'te njejten pamje
+    # mbas veprimit kthehemi ne te njejten pamje
     back = request.GET.copy()
     if selected:
         back["sel"] = selected.id
@@ -265,3 +292,78 @@ def help_request_status(request, help_id):
     return redirect(url)
 
 
+def read_date(text):
+    # data prej formes, None nese mungon ose osht gabim
+    try:
+        return parse_date(text or "")
+    except ValueError:
+        return None
+
+
+# supervizoret e shohin, veq supervizori kryesor ndryshon
+# supervizoret e shohin, veq supervizori kryesor ndryshon
+@role_required(SUPERVISOR)
+def census_periods(request):
+    # filtrat vijn prej URL-se, i pranojm veq vlerat qe i njohim
+    sort = request.GET.get("sort", "newest")
+    show = request.GET.get("show", "all")
+    if sort not in dict(PERIOD_SORTS):
+        sort = "newest"
+    if show not in dict(PERIOD_SHOW):
+        show = "all"
+    year_from = request.GET.get("from", "")
+    year_to = request.GET.get("to", "")
+    year_from = int(year_from) if year_from.isdigit() else None
+    year_to = int(year_to) if year_to.isdigit() else None
+
+    current = current_period()
+    return render(request, "administrimi/census_periods.html", {
+        "current": current,
+        "left": countdown(current) if current else None,
+        "day_label": day_label(current) if current else "",
+        "progress": period_progress(current) if current else 0,
+        "periods": list_periods(sort, show, year_from, year_to),
+        "sort": sort,
+        "show": show,
+        "sort_choices": PERIOD_SORTS,
+        "show_choices": PERIOD_SHOW,
+        "sort_label": dict(PERIOD_SORTS)[sort],
+        "show_label": dict(PERIOD_SHOW)[show],
+        "years": period_years(),
+        "year_from": year_from,
+        "year_to": year_to,
+        "filtered": sort != "newest" or show != "all" or year_from or year_to,
+        "can_change": is_main_supervisor(request.user),
+    })
+
+
+@role_required(SUPERVISOR)
+@require_POST
+def census_period_action(request):
+    # kontrolli edhe ketu, jo veq te butoni, se forma munet me u qu edhe pa faqe
+    if not is_main_supervisor(request.user):
+        messages.error(request, "Only the main supervisor can change census periods.")
+        return redirect("administrimi_census")
+
+    action = request.POST.get("action", "")
+    period_id = request.POST.get("period", "")
+    if not period_id.isdigit():
+        period_id = 0
+    start = read_date(request.POST.get("start"))
+    end = read_date(request.POST.get("end"))
+
+    error = ""
+    if action == "create":
+        error = create_period(start, end)
+    elif action == "dates":
+        error = change_dates(period_id, start, end)
+    elif action == "start_now":
+        if not start_now(period_id):
+            error = "This census period has already started."
+    elif action == "end_now":
+        if not end_now(period_id):
+            error = "This census period has already ended."
+
+    if error:
+        messages.error(request, error)
+    return redirect("administrimi_census")

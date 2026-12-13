@@ -1,21 +1,194 @@
 {% extends "administrimi/base_admin.html" %}
 
 {% block title %}Map{% endblock %}
+{% block main_class %}map-main{% endblock %}
 
 {% block content %}
-<section class="admin-head">
-    <h1>Map</h1>
-</section>
+<div class="map-page">
+    <div id="admin-map" class="map-fill"></div>
 
-<!-- harta vjen ma von kur ti shton Gerta pinat -->
-<div class="kpi-grid">
-    <a href="{% url 'administrimi_citizens' %}" class="kpi-card">
-        <span class="kpi-label">Citizen accounts</span>
-        <span class="kpi-number">{{ accounts }}</span>
+    <!-- kerkimi nalt majtas, kerkimi i adresave lidhet me kodin e kerkimit te regjistrimit -->
+    <div class="frost map-search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9c2bd" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+        <input type="search" aria-label="Search an address or place" placeholder="Search an address or place (Google)">
+        <details class="map-filter">
+            <summary>Filters ▾</summary>
+            <div class="frost map-filter-pop">
+                <p class="map-label">Status</p>
+                <div class="map-chips">
+                    <a href="{% querystring status=None %}" class="map-chip {% if not status %}on{% endif %}">All</a>
+                    <a href="{% querystring status='submitted' %}" class="map-chip {% if status == 'submitted' %}on{% endif %}">Submitted</a>
+                    <a href="{% querystring status='progress' %}" class="map-chip {% if status == 'progress' %}on{% endif %}">In progress</a>
+                    <a href="{% querystring status='empty' %}" class="map-chip {% if status == 'empty' %}on{% endif %}">Started, empty</a>
+                </div>
+            </div>
+        </details>
+    </div>
+
+    <!-- regjistrimi i tanishem nalt djathtas -->
+    <div class="frost map-census">
+        {% if period %}
+            <span class="map-census-title">{{ period }}</span>
+            <span class="map-census-line"></span>
+            <span class="map-census-time">
+                <span class="map-census-left">
+                    {% if period.is_open %}Ends in{% else %}Starts in{% endif %}
+                    <b>{{ left.days }} days {{ left.hours }} hours {{ left.minutes }} min</b>
+                </span>
+                <span class="map-census-dates">{{ period.start_date|date:"j M" }} – {{ period.end_date|date:"j M Y" }}</span>
+            </span>
+        {% else %}
+            <span class="map-census-title">No census period</span>
+            <span class="map-census-line"></span>
+            <span class="map-census-time">
+                <span class="map-census-left">Citizens cannot submit right now</span>
+            </span>
+        {% endif %}
+    </div>
+
+    {% if panels_on %}
+        <!-- njerezit e numeruar edhe llogarite -->
+        <section class="frost map-panel map-people">
+            <div>
+                <p class="map-label">People counted <span class="map-live">Live</span></p>
+                <span class="map-num">{% if data %}{{ data.totals.people }}{% else %}—{% endif %}</span>
+                <span class="map-small">
+                    {% if data %}{{ data.totals.households }} households · ▲ {{ data.totals.submitted_today }} today{% else %}Shown after registration is connected{% endif %}
+                </span>
+            </div>
+            <div class="map-people-side">
+                <p class="map-label">Citizen accounts</p>
+                <span class="map-num">{{ accounts }}</span>
+                <a href="{% url 'administrimi_citizens' %}" class="map-small map-link">Open list</a>
+            </div>
+        </section>
+
+        <!-- komunat me ma shume njerez -->
+        <section class="frost map-panel map-cities">
+            <p class="map-label">Top cities <span class="map-small">people counted</span></p>
+            {% if data and data.cities %}
+                {% for c in data.cities %}
+                    <div class="map-city">
+                        <span class="map-rank {% if forloop.first %}first{% elif forloop.counter < 4 %}top{% endif %}">{{ forloop.counter }}</span>
+                        <b>{{ c.city }}</b>
+                        <span class="map-track"><span class="map-fillbar {% if forloop.first %}first{% endif %}" style="width: {{ c.width }}%"></span></span>
+                        <span class="map-city-n">{{ c.people }}</span>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="map-small">Shown after registration is connected</p>
+            {% endif %}
+        </section>
+
+        <!-- grupmoshat -->
+        <section class="frost map-panel map-ages">
+            <p class="map-label">Age groups</p>
+            {% if data %}
+                <div class="map-bars">
+                    {% for a in data.ages %}<div class="map-bar" style="height: {{ a.height }}%" title="{{ a.people }} people"></div>{% endfor %}
+                </div>
+                <div class="map-bar-labels">
+                    {% for a in data.ages %}<span>{{ a.group }}</span>{% endfor %}
+                </div>
+            {% else %}
+                <p class="map-small">Shown after registration is connected</p>
+            {% endif %}
+        </section>
+
+        <!-- sa jane derguar, ne proces, pa fillu -->
+        <section class="frost map-panel map-status">
+            <p class="map-label">Registration status {% if data %}<span class="map-small">{{ data.status_total }} citizens</span>{% endif %}</p>
+            {% if data %}
+                <div class="map-status-body">
+                    <div class="map-donut" style="background: conic-gradient(#B58863 0 {{ data.submitted }}%, #3D4D55 {{ data.submitted }}% {{ data.progress_end }}%, #D3C3B9 {{ data.progress_end }}% 100%)">
+                        <div class="map-donut-hole"><b>{{ data.submitted }}%</b><span>submitted</span></div>
+                    </div>
+                    <div class="map-status-rows">
+                        <div><span class="map-dot sub"></span>Submitted<b>{{ data.submitted }}%</b></div>
+                        <div><span class="map-dot pro"></span>In progress<b>{{ data.in_progress }}%</b></div>
+                        <div><span class="map-dot emp"></span>Started, empty<b>{{ data.empty }}%</b></div>
+                    </div>
+                </div>
+            {% else %}
+                <p class="map-small">Shown after registration is connected</p>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    <!-- karta e pinit, del kur klikohet nje pin -->
+    <div id="pin-card" class="frost map-pin" hidden>
+        <div class="map-pin-top">
+            <b id="pin-ref" class="mono"></b>
+            <span id="pin-status" class="map-pin-chip"></span>
+            <button type="button" id="pin-close" class="map-pin-close" aria-label="Close">×</button>
+        </div>
+        <p id="pin-address" class="map-small"></p>
+        <p class="map-pin-line">Added by <b id="pin-by"></b></p>
+        <p class="map-pin-line"><b id="pin-members"></b> members</p>
+    </div>
+
+    <!-- poshte: fsheh panelet edhe legjenda -->
+    <a href="{% if panels_on %}{% querystring panels='off' %}{% else %}{% querystring panels=None %}{% endif %}" class="frost map-toggle">
+        {% if panels_on %}Hide panels{% else %}Show panels{% endif %}
     </a>
-    <a href="{% url 'administrimi_help' %}?status=open" class="kpi-card">
-        <span class="kpi-label">Open help requests</span>
-        <span class="kpi-number">{{ open_help }}</span>
-    </a>
+    <div class="frost map-legend">
+        <span><span class="map-dot sub"></span>Submitted</span>
+        <span><span class="map-dot pro"></span>In progress</span>
+        <span><span class="map-dot emp"></span>Started, empty</span>
+    </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+{{ data.pins|json_script:"pins-data" }}
+<script>
+    // harta satelit e Kosoves me pinat e regjistrimeve
+    function initAdminMap() {
+        const map = new google.maps.Map(document.getElementById("admin-map"), {
+            center: { lat: 42.6026, lng: 20.9030 },
+            zoom: 9,
+            mapTypeId: "satellite",
+            mapTypeControl: false,
+            streetViewControl: false,
+            fullscreenControl: false,
+            zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM },
+        });
+
+        // ngjyra e pinit sipas gjendjes, njejt si legjenda
+        const colors = { submitted: "#B58863", progress: "#3D4D55", empty: "#FFFFFF" };
+        const labels = { submitted: "Submitted", progress: "In progress", empty: "Started, empty" };
+        const pins = JSON.parse(document.getElementById("pins-data").textContent) || [];
+        const card = document.getElementById("pin-card");
+
+        pins.forEach(function (pin) {
+            const marker = new google.maps.Marker({
+                position: { lat: pin.lat, lng: pin.lng },
+                map: map,
+                icon: {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    scale: 7,
+                    fillColor: colors[pin.kind],
+                    fillOpacity: 1,
+                    strokeColor: "#FFFFFF",
+                    strokeWeight: 2,
+                },
+            });
+            // textContent e jo innerHTML, qe teksti i qytetarit mos me u lexu si kod
+            marker.addListener("click", function () {
+                document.getElementById("pin-ref").textContent = pin.ref;
+                document.getElementById("pin-status").textContent = labels[pin.kind];
+                document.getElementById("pin-address").textContent = pin.address + (pin.municipality ? ", " + pin.municipality : "");
+                document.getElementById("pin-by").textContent = pin.added_by;
+                document.getElementById("pin-members").textContent = pin.members;
+                card.hidden = false;
+            });
+        });
+
+        document.getElementById("pin-close").addEventListener("click", function () {
+            card.hidden = true;
+        });
+    }
+</script>
+<!-- celesi vjen prej .env permes view, kurre direkt ne kod -->
+<script async src="https://maps.googleapis.com/maps/api/js?key={{ maps_key }}&callback=initAdminMap"></script>
 {% endblock %}

@@ -220,7 +220,7 @@
     background: #EFE9E4;
 }
 
-/* KPI kartat ne overview/ njejt si ne mockup */
+/* KPI kartat ne overview*/
 .kpi-grid {
     display: grid;
     /* krejt kartat sa njena tjetra */
@@ -1156,7 +1156,7 @@ a.cit-row:hover {
     margin-top: 28px;
 }
 
-/* kutia e madhe si karta n'mockup, jo glass e bardh */
+/* kutia e madhe  */
 .cit-box-wrap {
     background: #F7F3F0;
     border: 1px solid #D3C3B9;
@@ -1183,7 +1183,860 @@ a.cit-row:hover {
     white-space: nowrap;
 }
 
-/* numrat e fshehur ma t'qart */
+/* numrat e fshehur ma te qart */
 .masked {
     letter-spacing: 0.02em;
+}
+
+/* ===== pamja navy: faqja e erret, kartat e bardha ===== */
+
+/* sfondi navy si ne faqen kryesore */
+.admin-body {
+    background: radial-gradient(circle at 20% 0%, #0c2233 0%, #010e1a 60%);
+    background-attachment: fixed;
+    font-family: "Inter", sans-serif;
+}
+
+/* titulli i bardh me Lora */
+.admin-head h1 {
+    font-family: "Lora", serif;
+    color: #FFFFFF;
+}
+
+.admin-sub {
+    color: #c9c2bd;
+}
+
+/* kartat e bardha me hije, qe dalin prej sfondit te erret */
+.glass,
+.panel,
+.cit-box-wrap {
+    background: #FFFFFF;
+    border: 1px solid rgba(211, 195, 185, 0.35);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    color: #161616;
+}
+
+/* rreshtat brenda kartave pak ma te erret se karta */
+.cit-row {
+    background: #F7F3F0;
+}
+
+/* butonat kryesor ari */
+.admin-btn {
+    background: #e3b583;
+    color: #02111e;
+}
+
+.admin-btn:hover {
+    background: #D2A676;
+}
+
+/* chip i zgjedhur ari, se navy nuk shihet mbi navy */
+.chip.active {
+    background: #e3b583;
+    border-color: #e3b583;
+    color: #02111e;
+}
+
+/* ----- harta ----- */
+.map-frame {
+    position: relative;
+    height: 640px;
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1px solid rgba(211, 195, 185, 0.2);
+}
+
+.map-fill {
+    position: absolute;
+    inset: 0;
+}
+
+.map-cards {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 5;
+    display: flex;
+    gap: 12px;
+}
+
+/* kartat mbi harte: xham navy, harta shihet e turbullt prapa */
+.map-card {
+    min-width: 200px;
+    background: rgba(16, 35, 42, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(211, 195, 185, 0.22);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+.map-card:hover {
+    border-color: #e3b583;
+}
+
+/* teksti i ndritshem se karta osht e erret */
+.map-card .kpi-label {
+    color: #c9c2bd;
+}
+
+.map-card .kpi-number {
+    color: #FFFFFF;
+}
+
+/* ===== census period ===== */
+
+.census-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* butoni + New census */
+.census-new {
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 20px;
+    border: 1.5px solid #e3b583;
+    border-radius: 999px;
+    background: transparent;
+    color: #e3b583;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.census-new.on {
+    background: #e3b583;
+    color: #02111e;
+    opacity: 1;
+    cursor: pointer;
+}
+
+/* karta e regjistrimit, mbi kutine e historise qe mos me u msheh kutia me pyetje */
+.census-card {
+    position: relative;
+    z-index: 2;
+    padding: 16px 22px;
+    border-top: 4px solid #B58863;
+}
+
+.census-card .state-chip {
+    margin-left: 8px;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.census-card-main {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+}
+
+.census-card h2 {
+    margin: 4px 0 2px;
+    font-family: "Lora", serif;
+    font-size: 34px;
+    color: #10232A;
+}
+
+.census-dates {
+    display: flex;
+    gap: 12px;
+    margin: 0;
+    font-size: 14px;
+    color: #3D4D55;
+}
+
+.census-dates b {
+    color: #10232A;
+}
+
+.census-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+/* koha qe mbetet, me te kuqe */
+.census-count {
+    font-family: "Lora", serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: #C0392B;
+    white-space: nowrap;
+}
+
+.census-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.census-progress {
+    height: 6px;
+    margin-top: 12px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: #EFE9E4;
+}
+
+.census-progress span {
+    display: block;
+    height: 100%;
+    background: #10232A;
+}
+
+/* ngjyrat e chips, njejt si te help requests */
+.state-upcoming { background: #D3C3B9; color: #10232A; }
+.state-ended { background: #FFFFFF; color: #A79E9C; border: 1px solid #D3C3B9; }
+
+/* butoni i kuq per veprimet e rendesishme */
+.btn-red {
+    display: inline-block;
+    padding: 11px 18px;
+    border: none;
+    border-radius: 10px;
+    background: #C0392B;
+    color: #FFFFFF;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.btn-red:hover {
+    background: #A93226;
+}
+
+/* kutia me pyetje hapet poshte butonit */
+.census-confirm {
+    position: relative;
+}
+
+.census-confirm summary {
+    display: inline-block;
+    list-style: none;
+}
+
+.census-confirm summary::-webkit-details-marker {
+    display: none;
+}
+
+.census-box {
+    position: absolute;
+    right: 0;
+    left: auto;
+    top: 52px;
+    z-index: 20;
+    width: 320px;
+    padding: 16px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border: 1px solid #D3C3B9;
+    border-radius: 20px;
+    background: #F7F3F0;
+    box-shadow: 0 12px 30px rgba(16, 35, 42, 0.25);
+    color: #161616;
+}
+
+.census-box p {
+    margin: 0;
+    font-size: 14px;
+}
+
+.census-box label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    color: #10232A;
+}
+
+.census-box input {
+    padding: 8px 10px;
+    border: 1px solid #D3C3B9;
+    border-radius: 10px;
+    background: #FFFFFF;
+    font: inherit;
+}
+
+.census-box-buttons {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.census-lock {
+    max-width: 260px;
+    margin: 0;
+    padding: 9px 14px;
+    border: 1px dashed #D3C3B9;
+    border-radius: 12px;
+    color: #3D4D55;
+    font-size: 13px;
+    white-space: normal;
+}
+
+/* filtrat e historise si chips */
+.census-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 22px;
+    padding: 14px 18px 10px;
+}
+
+.census-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+}
+
+.census-filter-label {
+    margin-right: 4px;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #3D4D55;
+}
+
+.census-sep {
+    width: 1px;
+    height: 26px;
+    background: #D3C3B9;
+}
+
+.opt-chip {
+    padding: 7px 12px;
+    border: 1px solid #D3C3B9;
+    border-radius: 999px;
+    background: #FFFFFF;
+    color: #10232A;
+    font: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.opt-chip.on {
+    background: #10232A;
+    border-color: #10232A;
+    color: #FFFFFF;
+}
+
+.census-group select {
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid #D3C3B9;
+    border-radius: 10px;
+    background: #FFFFFF;
+    font: inherit;
+    font-size: 13px;
+}
+
+.census-row {
+    grid-template-columns: 1.2fr 1fr 1fr 0.8fr 0.9fr 0.9fr 130px;
+}
+
+.census-row.current {
+    box-shadow: inset 4px 0 0 #B58863;
+}
+
+.census-row small {
+    display: block;
+    color: #C0392B;
+    font-size: 12px;
+}
+
+
+/* ===== harta ne krejt ekranin ===== */
+
+.map-main {
+    padding: 0;
+}
+
+/* lartesia e ekranit pa navbarin */
+.map-page {
+    position: relative;
+    height: calc(100vh - 76px);
+    overflow: hidden;
+}
+
+.map-fill {
+    position: absolute;
+    inset: 0;
+}
+
+/* xhami navy per krejt kartat mbi harte */
+.frost {
+    background: rgba(16, 35, 42, 0.72);
+    border: 1px solid rgba(211, 195, 185, 0.22);
+    border-radius: 24px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #FFFFFF;
+}
+
+.map-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #c9c2bd;
+}
+
+.map-small {
+    margin: 0;
+    font-size: 12px;
+    font-weight: normal;
+    letter-spacing: normal;
+    text-transform: none;
+    color: #c9c2bd;
+}
+
+.map-link {
+    color: #e3b583;
+    text-decoration: none;
+}
+
+.map-num {
+    display: block;
+    margin-top: 4px;
+    font-size: 32px;
+    font-weight: bold;
+    line-height: 1.1;
+}
+
+.map-live {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #B58863;
+    color: #10232A;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+}
+
+/* kerkimi nalt majtas */
+.map-search {
+    position: absolute;
+    left: 20px;
+    top: 20px;
+    z-index: 5;
+    width: 520px;
+    height: 50px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 6px 0 16px;
+}
+
+.map-search input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #FFFFFF;
+    font: inherit;
+    font-size: 15px;
+}
+
+.map-search input::placeholder {
+    color: #c9c2bd;
+}
+
+.map-filter {
+    position: relative;
+}
+
+.map-filter summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.map-filter summary::-webkit-details-marker {
+    display: none;
+}
+
+.map-filter[open] summary {
+    background: #e3b583;
+    color: #02111e;
+}
+
+.map-filter-pop {
+    position: absolute;
+    right: 0;
+    top: 48px;
+    z-index: 10;
+    width: 300px;
+    padding: 16px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.map-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.map-chip {
+    padding: 6px 12px;
+    border: 1px solid rgba(211, 195, 185, 0.22);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.map-chip.on {
+    background: #e3b583;
+    border-color: #e3b583;
+    color: #02111e;
+}
+
+/* regjistrimi nalt djathtas */
+.map-census {
+    position: absolute;
+    right: 20px;
+    top: 20px;
+    z-index: 5;
+    width: 620px;
+    height: 72px;
+    box-sizing: border-box;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    white-space: nowrap;
+}
+
+.map-census-title {
+    font-family: "Lora", serif;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.map-census-line {
+    width: 1px;
+    height: 34px;
+    background: rgba(211, 195, 185, 0.3);
+}
+
+.map-census-time {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    line-height: 1.15;
+}
+
+.map-census-left {
+    font-size: 15px;
+}
+
+/* veq numrat e kohes me te kuqe */
+.map-census-left b {
+    font-size: 19px;
+    color: #F07160;
+}
+
+.map-census-dates {
+    font-size: 12px;
+    color: #a79e9c;
+}
+
+/* panelet */
+.map-panel {
+    position: absolute;
+    z-index: 4;
+    box-sizing: border-box;
+    padding: 16px 18px;
+}
+
+.map-people {
+    left: 20px;
+    top: 92px;
+    width: 435px;
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 16px;
+    border-top: 4px solid #B58863;
+}
+
+.map-people-side {
+    padding-left: 16px;
+    border-left: 1px solid rgba(211, 195, 185, 0.22);
+}
+
+.map-cities {
+    left: 20px;
+    top: 260px;
+    width: 340px;
+}
+
+.map-city {
+    display: grid;
+    grid-template-columns: 22px 1fr 90px 50px;
+    gap: 8px;
+    align-items: center;
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+.map-rank {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1px solid #A79E9C;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.map-rank.first {
+    border-color: #B58863;
+    background: #B58863;
+    color: #10232A;
+}
+
+.map-rank.top {
+    border-color: #e3ddd8;
+    background: #e3ddd8;
+    color: #10232A;
+}
+
+.map-track {
+    height: 8px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.map-fillbar {
+    display: block;
+    height: 8px;
+    border-radius: 4px;
+    background: #e3ddd8;
+}
+
+.map-fillbar.first {
+    background: #B58863;
+}
+
+.map-city-n {
+    text-align: right;
+    font-weight: bold;
+}
+
+.map-ages {
+    right: 25px;
+    top: 112px;
+    width: 395px;
+}
+
+.map-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    height: 120px;
+    margin-top: 12px;
+    border-bottom: 1px solid rgba(211, 195, 185, 0.35);
+}
+
+.map-bar {
+    flex: 1;
+    min-height: 2px;
+    border-radius: 3px 3px 0 0;
+    background: #e3ddd8;
+}
+
+.map-bar-labels {
+    display: flex;
+    gap: 10px;
+    margin-top: 4px;
+}
+
+.map-bar-labels span {
+    flex: 1;
+    text-align: center;
+    font-size: 11px;
+    color: #c9c2bd;
+}
+
+.map-status {
+    right: 25px;
+    top: 340px;
+    width: 340px;
+}
+
+.map-status-body {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-top: 12px;
+}
+
+.map-donut {
+    flex-shrink: 0;
+    width: 104px;
+    height: 104px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.map-donut-hole {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: #13252d;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.map-donut-hole b {
+    font-size: 20px;
+}
+
+.map-donut-hole span {
+    font-size: 10px;
+    color: #c9c2bd;
+}
+
+.map-status-rows {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.map-status-rows div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.map-status-rows b {
+    margin-left: auto;
+}
+
+/* pikat e legjendes edhe te statusit */
+.map-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+.map-dot.sub { background: #B58863; }
+.map-dot.pro { background: #3D4D55; border: 2px solid #FFFFFF; }
+.map-dot.emp { background: #FFFFFF; border: 2px solid #A79E9C; }
+
+/* karta e pinit */
+.map-pin {
+    position: absolute;
+    left: 560px;
+    top: 92px;
+    z-index: 6;
+    width: 330px;
+    box-sizing: border-box;
+    padding: 16px;
+}
+
+.map-pin-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.map-pin-chip {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #D3C3B9;
+    color: #10232A;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.map-pin-close {
+    margin-left: auto;
+    border: none;
+    background: none;
+    color: #FFFFFF;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.map-pin-line {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: #c9c2bd;
+}
+
+.map-pin-line b {
+    color: #FFFFFF;
+}
+
+/* poshte */
+.map-toggle {
+    position: absolute;
+    left: 20px;
+    bottom: 20px;
+    z-index: 5;
+    padding: 12px 16px;
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.map-legend {
+    position: absolute;
+    left: 50%;
+    bottom: 20px;
+    z-index: 5;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 16px;
+    padding: 12px 16px;
+    font-size: 13px;
 }
