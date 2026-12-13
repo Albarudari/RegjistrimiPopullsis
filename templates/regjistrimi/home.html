@@ -2,76 +2,176 @@
 {% load static %}
 
 {% block title %}Registration{% endblock %}
+{% block main_class %}full-width{% endblock %}
 
 {% block extra_head %}
 <style>
-    .map-wrapper { padding: 40px 50px; }
-
-    /* Kerkimi - ngjyrat e projektit */
-    .search-box {
-        max-width: 600px;
-        margin-bottom: 8px;
-    }
-
-    /* Kutia e Google Places */
-    gmp-place-autocomplete {
-        width: 100%;
-        color-scheme: light;
-        background-color: #ffffff;
-        border: 2px solid #10232a;
-        border-radius: 6px;
-    }
-
-    gmp-place-autocomplete:focus-within {
-        border-color: #b58863;
-    }
-
-    .search-message {
-        min-height: 20px;
-        margin-bottom: 4px;
-        font-size: 14px;
-        color: #10232a;
-    }
-
-    .search-message.error {
-        color: #a33a2a;
-        font-weight: bold;
-    }
-
-    .coordinates {
-        min-height: 18px;
-        margin-bottom: 10px;
-        font-size: 13px;
-        color: #10232a;
-        opacity: 0.8;
+    /* harta e mbush krejt faqen poshte navbar-it */
+    .map-page {
+        position: relative;
+        height: calc(100vh - 64px);
+        min-height: 420px;
     }
 
     .map-container {
         width: 100%;
-        height: 75vh;
-        min-height: 400px;
-        border-radius: 10px;
-        border: 3px solid #10232a;
-        overflow: hidden;
+        height: 100%;
+        border: none;             /* hiqet korniza e vjeter nga style.css */
+        border-radius: 0;
     }
 
-    /* shiriti poshte hartes, del kur klikohet pini */
-    .map-holder { position: relative; }
+    /* stili i perbashket: xham navy mbi harte */
+    .map-glass {
+        background: rgba(16, 35, 42, 0.72);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(211, 195, 185, 0.22);
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
 
+    /* kerkimi lart majtas */
+        .map-search {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        z-index: 5;
+                width: 550px;
+        max-width: calc(100% - 32px);
+        gap: 4px;
+        padding: 3px 3px 3px 6px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+    }
+
+    .search-box {
+        flex: 1;
+        min-width: 0;
+    }
+
+    /* kutia e Google Places, e erret qe te shkoj me xhamin */
+    gmp-place-autocomplete {
+        width: 100%;
+        color-scheme: dark;
+        background-color: transparent;
+        border: none;
+        border-radius: 12px;
+                height: 38px;
+        font-size: 14px;
+    }
+
+        /* lista e sugjerimeve, me ngjyren e navbar-it */
+    gmp-place-autocomplete::part(prediction-list) {
+        background-color: #02111e;
+        border: 1px solid rgba(211, 195, 185, 0.15);
+        border-radius: 12px;
+    }
+
+    gmp-place-autocomplete::part(prediction-item) {
+        background-color: #02111e;
+        border-color: rgba(211, 195, 185, 0.1);
+    }
+
+    /* rreshti ku je me mouse ose me shigjeta */
+    gmp-place-autocomplete::part(prediction-item):hover,
+    gmp-place-autocomplete::part(prediction-item-selected) {
+        background-color: #10232a;
+    }
+
+    /* butoni portokalli: shkon te vendndodhja jote */
+        .map-locate {
+        flex-shrink: 0;
+        width: 34px;
+        height: 34px;
+        border: none;
+        border-radius: 9px;
+        background: #e3b583;
+        color: #10232a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+    }
+
+    .map-locate:hover { background: #d3c3b9; }
+
+    /* mesazhi dhe koordinatat poshte kerkimit */
+    .map-info {
+        position: absolute;
+                top: 62px;
+        left: 16px;
+        width: 550px;
+        z-index: 5;
+        max-width: calc(100% - 40px);
+        padding: 10px 16px;
+        border-radius: 12px;
+        color: #efe9e4;
+    }
+
+    /* fshihet kur s'ka tekst */
+    .map-info:not(:has(p:not(:empty))) { display: none; }
+    .map-info p:empty { display: none; }
+
+    .search-message { margin: 0; font-size: 14px; }
+    .search-message.error { color: #f0a99e; font-weight: bold; }
+    .coordinates { margin: 4px 0 0; font-size: 13px; opacity: 0.75; }
+
+    /* Map / Satellite lart djathtas */
+    .map-types {
+        position: absolute;
+        top: 26px;
+        right: 20px;
+        z-index: 5;
+        display: flex;
+        padding: 4px;
+        border-radius: 14px;
+    }
+
+    .map-types button {
+        padding: 10px 16px;
+        border: none;
+        border-radius: 10px;
+        background: none;
+        color: #d3c3b9;
+        font-family: inherit;
+        font-size: 15px;
+        cursor: pointer;
+    }
+
+    .map-types button.active {
+        background: #e3b583;
+        color: #10232a;
+        font-weight: 600;
+    }
+
+    /* mesazhet e Django-s lart ne mes */
+    .map-notice {
+        position: absolute;
+        top: 20px;
+        left: 50%;
+        z-index: 6;
+        transform: translateX(-50%);
+        margin: 0;
+        padding: 10px 16px;
+        border-left: 4px solid #e3b583;
+        border-radius: 10px;
+        color: #efe9e4;
+        font-size: 14px;
+    }
+
+    /* shiriti poshte, del kur klikohet pini */
     .property-bar {
         position: absolute;
-        left: 16px;
-        right: 64px;              /* mos e mbulo butonin e Google djathtas */
+        left: 20px;
+        right: 70px;              /* mos e mbulo butonin e Google djathtas */
         bottom: 28px;             /* mbi tekstin e Google poshte */
         z-index: 5;
         display: flex;
         align-items: center;
         gap: 14px;
         padding: 12px 16px;
-        background: #ffffff;
-        border-radius: 12px;
-        box-shadow: 0 4px 16px rgba(16, 35, 42, 0.25);
-        color: #10232a;
+        border-radius: 16px;
+        color: #efe9e4;
     }
 
     .property-bar-icon {
@@ -79,11 +179,11 @@
         height: 40px;
         flex-shrink: 0;
         border-radius: 10px;
-        background: #f7f3f0;
+        background: rgba(227, 181, 131, 0.15);
         display: flex;
         align-items: center;
         justify-content: center;
-        color: #b58863;
+        color: #e3b583;
     }
 
     .property-bar-text { flex: 1; min-width: 0; }
@@ -92,52 +192,43 @@
     .property-bar-coords { font-size: 13px; opacity: 0.75; margin-top: 2px !important; }
 
     .property-bar-btn {
-        padding: 10px 18px;
+        padding: 11px 20px;
         border: none;
-        border-radius: 8px;
-        background: #10232a;
-        color: #ffffff;
+        border-radius: 10px;
+        background: #e3b583;
+        color: #10232a;
         font-size: 14px;
         font-weight: bold;
         cursor: pointer;
         white-space: nowrap;
     }
-    .property-bar-btn:hover { background: #3d4d55; }
+    .property-bar-btn:hover { background: #d3c3b9; }
 
     .property-bar-close {
         border: none;
         background: none;
         font-size: 22px;
         line-height: 1;
-        color: #10232a;
+        color: #efe9e4;
         cursor: pointer;
         padding: 4px;
     }
 
     @media (max-width: 768px) {
-        .map-wrapper { padding: 15px; }
-        .search-box { max-width: 100%; }
-        .map-container { height: 65vh; min-height: 300px;
-        .property-bar { right: 16px; flex-wrap: wrap; } }
+        .map-page { height: calc(100vh - 140px); }
+        .map-types { top: auto; bottom: 100px; right: 12px; }
+        .property-bar { left: 12px; right: 12px; flex-wrap: wrap; }
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="map-wrapper">
-        {% for msg in messages %}
-        <p style="max-width:600px;margin-bottom:12px;padding:10px 14px;border-left:4px solid #b58863;background:#ffffff;color:#10232a;font-size:14px">{{ msg }}</p>
+<div class="map-page">
+    {% for msg in messages %}
+        <p class="map-notice map-glass">{{ msg }}</p>
     {% endfor %}
-    <!-- Kerkimi i adreses (Google Places) -->
-    <div id="search-box" class="search-box"></div>
 
-    <!-- Mesazhi dhe koordinatat -->
-    <p id="search-message" class="search-message"></p>
-    <p id="coordinates" class="coordinates"></p>
-
-        <!-- Harta -->
-    <div class="map-holder">
-            <!-- Forma e fshehur: JS e mbush prej pinit kur klikohet "Register property" -->
+    <!-- Forma e fshehur: JS e mbush prej pinit kur klikohet "Register property" -->
     <form id="building-start" method="post" action="{% url 'regjistrimi_building_start' %}" hidden>
         {% csrf_token %}
         <input type="hidden" name="address">
@@ -149,20 +240,41 @@
         <input type="hidden" name="longitude">
         <input type="hidden" name="pin_moved">
     </form>
-        <div id="map" class="map-container"></div>
 
-        <!-- Shiriti poshte: del kur klikohet pini -->
-        <div id="property-bar" class="property-bar" hidden>
-            <div class="property-bar-icon">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-            </div>
-            <div class="property-bar-text">
-                <p id="property-bar-address" class="property-bar-address"></p>
-                <p id="property-bar-coords" class="property-bar-coords"></p>
-            </div>
-            <button type="button" id="property-bar-btn" class="property-bar-btn">Register property</button>
-            <button type="button" id="property-bar-close" class="property-bar-close" aria-label="Close">&times;</button>
+    <!-- Harta -->
+    <div id="map" class="map-container"></div>
+
+    <!-- Kerkimi i adreses (Google Places) + butoni i vendndodhjes -->
+    <div class="map-search map-glass">
+        <div id="search-box" class="search-box"></div>
+        <button type="button" id="locate-btn" class="map-locate" title="Use my location">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 11.2L21 3l-8.2 18-2.3-7.5z"/></svg>
+        </button>
+    </div>
+
+    <!-- Mesazhi dhe koordinatat -->
+    <div class="map-info map-glass">
+        <p id="search-message" class="search-message"></p>
+        <p id="coordinates" class="coordinates"></p>
+    </div>
+
+    <!-- Map / Satellite -->
+    <div class="map-types map-glass">
+        <button type="button" data-type="roadmap">Map</button>
+        <button type="button" data-type="satellite" class="active">Satellite</button>
+    </div>
+
+    <!-- Shiriti poshte: del kur klikohet pini -->
+    <div id="property-bar" class="property-bar map-glass" hidden>
+        <div class="property-bar-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
         </div>
+        <div class="property-bar-text">
+            <p id="property-bar-address" class="property-bar-address"></p>
+            <p id="property-bar-coords" class="property-bar-coords"></p>
+        </div>
+        <button type="button" id="property-bar-btn" class="property-bar-btn">Register property</button>
+        <button type="button" id="property-bar-close" class="property-bar-close" aria-label="Close">&times;</button>
     </div>
 </div>
 {% endblock %}

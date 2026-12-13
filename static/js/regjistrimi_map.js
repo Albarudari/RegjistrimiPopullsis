@@ -7,6 +7,11 @@ const EXACT_TYPES = ["street_address", "premise", "subpremise"];
 // Shenja kur pini levizet me dore
 const MOVED_NOTE = " (pin moved manually)";
 
+// Teksti kur pini vendoset te vendndodhja e perdoruesit
+const MY_LOCATION = "Your current location";
+// Teksti kur pini vendoset me klik ne harte
+const PICKED = "Selected on the map";
+
 async function initMap() {
     const { Map, InfoWindow } = await google.maps.importLibrary("maps");
     const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
@@ -21,6 +26,8 @@ async function initMap() {
         gestureHandling: "greedy",
         isFractionalZoomEnabled: true,
         streetViewControl: false,
+        mapTypeControl: false,          // Map / Satellite i kemi tonat
+        fullscreenControl: false,       // harta e ze krejt faqen
         mapId: "DEMO_MAP_ID"            // nevojitet per pinin e ri (AdvancedMarker)
     });
 
@@ -71,7 +78,11 @@ async function initMap() {
         const moved = currentAddress.endsWith(MOVED_NOTE);
 
         const form = document.getElementById("building-start");
-        form.address.value = currentAddress.replace(MOVED_NOTE, "");
+        const cleanAddress = currentAddress.replace(MOVED_NOTE, "");
+        // "Your current location" s'eshte adrese, qojme koordinatat ne vend te saj
+                form.address.value = (cleanAddress === MY_LOCATION || cleanAddress === PICKED)
+            ? `Location ${lat.toFixed(6)}, ${lng.toFixed(6)}`
+            : cleanAddress;
         form.municipality.value = currentParts.municipality || "";
         form.settlement.value = currentParts.settlement || "";
         form.street.value = currentParts.street || "";
@@ -121,15 +132,89 @@ async function initMap() {
         showCoordinates(position);
     }
 
+    // --- Klik ne harte: pini vendoset aty ku klikon ---
+    const { Geocoder } = await google.maps.importLibrary("geocoding");
+    const geocoder = new Geocoder();
+
+    map.addListener("click", async (event) => {
+        if (event.placeId) event.stop();     // mos e hap dritaren e Google per dyqane etj.
+
+        const clicked = event.latLng;
+        currentParts = {};
+        placeMarker(clicked, PICKED);
+        showMessage("Pin placed. Looking for the address...");
+
+        // provojme me e gjet adresen e atij vendi
+        try {
+            const { results } = await geocoder.geocode({ location: clicked });
+            if (results && results.length) {
+                const parts = results[0].address_components || [];
+                const part = (type) => {
+                    const found = parts.find(p => p.types.includes(type));
+                    return found ? found.long_name : "";
+                };
+                currentParts = {
+                    municipality: part("locality") || part("administrative_area_level_2"),
+                    settlement: part("sublocality") || part("locality"),
+                    street: part("route"),
+                    house_number: part("street_number"),
+                };
+                currentAddress = results[0].formatted_address;
+                marker.title = currentAddress;
+            }
+            showMessage("Pin placed. Drag it if needed, then click Register property.");
+        } catch (error) {
+            // pa adrese: mbeten koordinatat, rruga plotesohet ne hapin 1
+            console.error("Geocoder error:", error);
+            showMessage("Pin placed. Address not found, the coordinates will be used.");
+        }
+
+        showBar();
+    });
+
+    // --- Butonat Map / Satellite ---
+    const typeButtons = document.querySelectorAll(".map-types button");
+    typeButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+            map.setMapTypeId(btn.dataset.type);
+            typeButtons.forEach(b => b.classList.toggle("active", b === btn));
+        });
+    });
+
+    // --- Butoni portokalli: vendndodhja e perdoruesit ---
+    document.getElementById("locate-btn").addEventListener("click", () => {
+        if (!navigator.geolocation) {
+            showMessage("Your browser does not support location.", true);
+            return;
+        }
+        showMessage("Finding your location...");
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                currentParts = {};      // pa adrese nga Google, plotesohet ne hapin 1
+                map.setCenter(here);
+                map.setZoom(19);
+                placeMarker(here, MY_LOCATION);
+                showMessage("Pin placed at your location. Drag it to the exact building if needed.");
+            },
+            () => showMessage("Could not get your location. Allow location in the browser or search the address.", true),
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    });
+
     // --- Kerkimi (Google Places Autocomplete, versioni i ri) ---
     const autocomplete = new PlaceAutocompleteElement({
         locationBias: { center: PRISHTINA, radius: 15000 }   // perparesi per Prishtinen
     });
-    autocomplete.placeholder = "Search address, e.g. 188 Isa Kastrati, Prishtina";
+    autocomplete.placeholder = "Search address (e.g. Rr. Bill Clinton, Prishtina)";
     document.getElementById("search-box").appendChild(autocomplete);
 
-    // sapo fillon me shkru adrese te re, hiqe shiritin poshte
-    autocomplete.addEventListener("input", hideBar);
+        // sapo shkruan ose fshin ne kerkim, hiqe shiritin poshte dhe mesazhin "Found"
+    autocomplete.addEventListener("input", () => {
+        hideBar();
+        showMessage("");
+        coordinates.textContent = "";
+    });
 
     // Kur zgjidhet nje adrese nga sugjerimet
     async function handlePlace(place) {
