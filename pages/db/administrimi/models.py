@@ -142,3 +142,140 @@ class CensusPeriod(models.Model):
     def length_days(self):
         # sa dite zgjat, BASHK ME DITEN E FUNDIT
         return (self.end_date - self.start_date).days + 1
+
+
+
+
+
+    # nje llogari e shenume nga ekipi qe ta kontrolloje supervizori
+class Flag(models.Model):
+    REASONS = [
+        ("info", "Wrong information"),
+        ("duplicate", "Possible duplicate"),
+        ("eligible", "Not eligible"),
+        ("suspicious", "Suspicious activity"),
+        ("other", "Other"),
+    ]
+
+    # qka u bo kur u mbyll, "none" = s'ka pas problem
+    OUTCOMES = [
+        ("none", "No problem found"),
+        ("corrected", "Information corrected"),
+        ("removed", "Removed from the census"),
+        ("duplicate", "Duplicate account deactivated"),
+        ("deactivated", "Account deactivated"),
+        ("other", "Something else"),
+    ]
+
+    account = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="flags",
+    )
+    flagged_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="flags_raised",
+    )
+    reason = models.CharField(max_length=20, choices=REASONS)
+    description = models.TextField(max_length=3000)
+
+    # prej ku erdhi: faqja Citizens ose nje help request
+    source = models.CharField(max_length=100, blank=True)
+    help_request = models.ForeignKey(
+        HelpRequest,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="flags",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    # mbushen kur supervizori e mbyll me raport
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="flags_resolved",
+    )
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    outcome = models.CharField(max_length=20, choices=OUTCOMES, blank=True)
+    report = models.TextField(max_length=3000, blank=True)
+
+    class Meta:
+        # ma i vjetri nalt, qe mos me pritu shume
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.account} - {self.get_reason_display()}"
+
+    def status(self):
+        if self.resolved_at is None:
+            return "waiting"
+        if self.outcome == "none":
+            return "cleared"
+        return "action"
+
+    def status_label(self):
+        labels = {
+            "waiting": "Waiting",
+            "cleared": "Cleared",
+            "action": "Action taken",
+        }
+        return labels[self.status()]
+    
+
+
+    # historia e ndryshimeve te ekipit ne nje llogari
+class ChangeLog(models.Model):
+    EDIT = "edit"
+    STATUS = "status"
+    ROLE = "role"
+    BLOCK = "block"
+    KINDS = [
+        (EDIT, "Edit"),
+        (STATUS, "Account status"),
+        (ROLE, "Role"),
+        (BLOCK, "Help requests"),
+    ]
+
+    account = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="changes",
+    )
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="changes_made",
+    )
+    kind = models.CharField(max_length=10, choices=KINDS)
+    # p.sh. "Email", "Role"
+    field = models.CharField(max_length=60)
+    before = models.CharField(max_length=255, blank=True)
+    after = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.account} - {self.field}"
+
+
+# emailat qe nuk munen me qu help requests
+class BlockedEmail(models.Model):
+    email = models.EmailField(unique=True)
+    blocked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="emails_blocked",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.email
