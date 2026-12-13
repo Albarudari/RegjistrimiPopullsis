@@ -8,16 +8,16 @@
 </section>
 
 <!-- harta e madhe, kartat rrin siper saj -->
-<div style="position: relative; height: 640px; border-radius: 22px; overflow: hidden; border: 1px solid #D3C3B9;">
-    <div id="admin-map" style="position: absolute; inset: 0;"></div>
+<div class="map-frame">
+    <div id="admin-map" class="map-fill"></div>
 
     <!-- kartat me numra mbi harte, kerkimi i adresave shtohet ketu siper tyre -->
-    <div style="position: absolute; top: 16px; left: 16px; z-index: 5; display: flex; gap: 12px;">
-        <a href="{% url 'administrimi_citizens' %}" class="kpi-card" style="min-width: 200px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);">
+    <div class="map-cards">
+        <a href="{% url 'administrimi_citizens' %}" class="kpi-card map-card">
             <span class="kpi-label">Citizen accounts</span>
             <span class="kpi-number">{{ accounts }}</span>
         </a>
-        <a href="{% url 'administrimi_help' %}?status=open" class="kpi-card" style="min-width: 200px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);">
+        <a href="{% url 'administrimi_help' %}?status=open" class="kpi-card map-card">
             <span class="kpi-label">Open help requests</span>
             <span class="kpi-number">{{ open_help }}</span>
         </a>

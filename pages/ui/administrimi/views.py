@@ -45,10 +45,9 @@ from .forms import HelpRequestForm
 
 
 # krejt ekipi hyn ketu
-# krejt ekipi hyn ketu
 @role_required(ADMIN, SUPERVISOR)
 def home(request):
-    # harta e Google, pinat e familjeve i shtojm kur ta lidhim me modelin e Gertes
+        # harta e Google, pinat e familjeve shtohen kur te lidhet me regjistrimin
     return render(request, "administrimi/home.html", {
         "accounts": count_citizens(),
         "open_help": count_open_help(),
