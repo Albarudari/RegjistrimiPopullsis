@@ -6,13 +6,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Admin{% endblock %} · Population Registry</title>
+
+    <!-- fontet njejt si ne faqen kryesore -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:wght@700&display=swap">
+
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
-    <link rel="stylesheet" href="{% static 'css/administrimi.css' %}">
+    <!-- numri mbas ?v ndrrohet sa her ndryshon css, qe browseri me marr filen e re -->
+    <link rel="stylesheet" href="{% static 'css/administrimi.css' %}?v=3">
     {% block extra_head %}{% endblock %}
 </head>
 <body class="admin-body">
 
-    <!-- i njejti navbar si n'faqet tjera, ai vet e din qfare linqesh me shfaq -->
+    <!-- i njejti navbar si ne faqet tjera, ai vet e din qfare linqesh me shfaq -->
     {% include "navbar.html" %}
 
     <main class="admin-main">

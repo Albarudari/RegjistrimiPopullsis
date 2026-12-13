@@ -220,7 +220,7 @@
     background: #EFE9E4;
 }
 
-/* KPI kartat ne overview/ njejt si ne mockup */
+/* KPI kartat ne overview*/
 .kpi-grid {
     display: grid;
     /* krejt kartat sa njena tjetra */
@@ -1156,7 +1156,7 @@ a.cit-row:hover {
     margin-top: 28px;
 }
 
-/* kutia e madhe si karta n'mockup, jo glass e bardh */
+/* kutia e madhe  */
 .cit-box-wrap {
     background: #F7F3F0;
     border: 1px solid #D3C3B9;
@@ -1183,7 +1183,104 @@ a.cit-row:hover {
     white-space: nowrap;
 }
 
-/* numrat e fshehur ma t'qart */
+/* numrat e fshehur ma te qart */
 .masked {
     letter-spacing: 0.02em;
+}
+
+/* ===== pamja navy: faqja e erret, kartat e bardha ===== */
+
+/* sfondi navy si ne faqen kryesore */
+.admin-body {
+    background: radial-gradient(circle at 20% 0%, #0c2233 0%, #010e1a 60%);
+    background-attachment: fixed;
+    font-family: "Inter", sans-serif;
+}
+
+/* titulli i bardh me Lora */
+.admin-head h1 {
+    font-family: "Lora", serif;
+    color: #FFFFFF;
+}
+
+.admin-sub {
+    color: #c9c2bd;
+}
+
+/* kartat e bardha me hije, qe dalin prej sfondit te erret */
+.glass,
+.panel,
+.cit-box-wrap {
+    background: #FFFFFF;
+    border: 1px solid rgba(211, 195, 185, 0.35);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    color: #161616;
+}
+
+/* rreshtat brenda kartave pak ma te erret se karta */
+.cit-row {
+    background: #F7F3F0;
+}
+
+/* butonat kryesor ari */
+.admin-btn {
+    background: #e3b583;
+    color: #02111e;
+}
+
+.admin-btn:hover {
+    background: #D2A676;
+}
+
+/* chip i zgjedhur ari, se navy nuk shihet mbi navy */
+.chip.active {
+    background: #e3b583;
+    border-color: #e3b583;
+    color: #02111e;
+}
+
+/* ----- harta ----- */
+.map-frame {
+    position: relative;
+    height: 640px;
+    border-radius: 22px;
+    overflow: hidden;
+    border: 1px solid rgba(211, 195, 185, 0.2);
+}
+
+.map-fill {
+    position: absolute;
+    inset: 0;
+}
+
+.map-cards {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 5;
+    display: flex;
+    gap: 12px;
+}
+
+/* kartat mbi harte: xham navy, harta shihet e turbullt prapa */
+.map-card {
+    min-width: 200px;
+    background: rgba(16, 35, 42, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(211, 195, 185, 0.22);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+.map-card:hover {
+    border-color: #e3b583;
+}
+
+/* teksti i ndritshem se karta osht e erret */
+.map-card .kpi-label {
+    color: #c9c2bd;
+}
+
+.map-card .kpi-number {
+    color: #FFFFFF;
 }
