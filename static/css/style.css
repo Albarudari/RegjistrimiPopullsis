@@ -1405,3 +1405,41 @@ button.login-btn {
     width: 52px;
     height: 52px;
 }
+
+
+/* djathtas ne navbar: gjuhet + Login/Logout */
+.nav-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.lang {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid rgba(211, 195, 185, 0.25);
+    border-radius: 999px;
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.lang span {
+    padding: 5px 10px;
+    border-radius: 999px;
+    color: #a79e9c;
+    cursor: pointer;
+}
+
+.lang span:hover {
+    color: #efe9e4;
+}
+
+/* gjuha e zgjedhur */
+.lang span.on {
+    background: rgba(227, 181, 131, 0.18);
+    color: #e6b07c;
+    font-weight: 600;
+}
