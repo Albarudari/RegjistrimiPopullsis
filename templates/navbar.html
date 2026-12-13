@@ -47,32 +47,46 @@
             {% endwith %}
         {% elif is_citizen %}
             <!-- qytetari -->
+            {% with page=request.resolver_match.url_name %}
             <li>
                 <a href="{% url 'regjistrimi_home' %}"
-                   class="{% if request.resolver_match.url_name == 'regjistrimi_home' %}active{% endif %}">Registration</a>
+                   class="{% if page == 'regjistrimi_home' %}active{% endif %}">Registration</a>
             </li>
-                        <li><a href="{% url 'help' %}">Information <span class="nav-arrow"></span></a></li>
-            
+            <li>
+                <a href="{% url 'help' %}"
+                   class="{% if page == 'help' %}active{% endif %}">Help</a>
+            </li>
             <li><a href="#">About</a></li>
+            {% endwith %}
         {% else %}
             <!-- vizitori -->
+            <li><a href="#">Information <span class="nav-arrow"></span></a></li>
             <li><a href="#">About</a></li>
             <li><a href="{% url 'help' %}">Help</a></li>
-            <li><span class="lang-switch"><b>EN</b> · SQ · SR</span></li>
         {% endif %}
     </ul>
 
-    {% if user.is_authenticated %}
-        <!-- logout duhet me kon forme (POST), jo link -->
-        <form method="post" action="{% url 'logout' %}">
-            {% csrf_token %}
-            <button type="submit" class="login-btn">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="13" height="16" rx="3"/><path d="M12 12h9M18 9l3 3-3 3"/></svg>
-                Logout
-            </button>
-        </form>
-    {% else %}
-        <a href="{% url 'login' %}" class="login-btn">Login</a>
-    {% endif %}
+    <!-- djathtas: gjuhet dhe Login / Logout -->
+    <div class="nav-right">
+        <!-- vetem pamja, ndrrimi i gjuhes vjen me vone -->
+        <div class="lang">
+            <span class="on">EN</span>
+            <span>SQ</span>
+            <span>SR</span>
+        </div>
+
+        {% if user.is_authenticated %}
+            <!-- logout duhet me kon forme (POST), jo link -->
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="login-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="13" height="16" rx="3"/><path d="M12 12h9M18 9l3 3-3 3"/></svg>
+                    Logout
+                </button>
+            </form>
+        {% else %}
+            <a href="{% url 'login' %}" class="login-btn">Login</a>
+        {% endif %}
+    </div>
 
 </nav>
