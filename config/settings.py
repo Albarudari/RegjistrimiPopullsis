@@ -84,7 +84,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 # Gjuha dhe ora
 LANGUAGE_CODE = 'en-us'
-TIME_ZONE = 'UTC'
+TIME_ZONE = "Europe/Belgrade"
 USE_I18N = True
 USE_TZ = True
 

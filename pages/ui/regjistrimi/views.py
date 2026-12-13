@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from pages.shared.contracts import administrimi_service
 
 from pages.db.regjistrimi.models import Agriculture, Building, Dwelling, Household, Member, PersonDetails, WarDamage
 from pages.login.roles import CITIZEN, role_required
@@ -491,12 +492,16 @@ def review(request, reference):
     household = Household.objects.filter(dwelling=dwelling).first() if dwelling else None
     agriculture = Agriculture.objects.filter(household=household).first() if household else None
     war_damage = WarDamage.objects.filter(household=household).first() if household else None
-
+    
     if request.method == "POST" and building.status != Building.SUBMITTED:
         form = ReviewForm(request.POST)
         if missing:
             messages.error(request, "Some steps aren't finished yet.")
         elif form.is_valid():
+            # census-i duhet me qene i hapur (e kontrollon Administrimi)
+            if not administrimi_service().is_period_open():
+                messages.error(request, "The census period is closed. Your form was not submitted.")
+                return redirect("regjistrimi_review", reference=building.reference_number)
             building.status = Building.SUBMITTED
             building.submitted_at = timezone.now()
             building.save(update_fields=["status", "submitted_at"])
