@@ -29,7 +29,15 @@
                     {% if open_help %}<span class="nav-count">{{ open_help }}</span>{% endif %}
                 </a>
             </li>
-            <!-- Statistics, Census periods, Flagged, Staff i shtojm kur t'i bajm faqet -->
+
+            {% if is_supervisor %}
+             <li>
+                    <a href="{% url 'administrimi_census' %}"
+                       class="{% if 'administrimi_census' in page %}active{% endif %}">Census period</a>
+            </li>
+            {% endif %}
+
+            <!-- Statistics, Flagged, Staff i shtojm kur te i bejm faqet -->
             {% if is_citizen %}
                 <li>
                     <a href="{% url 'regjistrimi_home' %}"

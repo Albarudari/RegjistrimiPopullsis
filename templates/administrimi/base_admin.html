@@ -13,7 +13,7 @@
 
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <!-- numri mbas ?v ndrrohet sa her ndryshon css, qe browseri me marr filen e re -->
-    <link rel="stylesheet" href="{% static 'css/administrimi.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/administrimi.css' %}?v=10">
     {% block extra_head %}{% endblock %}
 </head>
 <body class="admin-body">
@@ -21,7 +21,8 @@
     <!-- i njejti navbar si ne faqet tjera, ai vet e din qfare linqesh me shfaq -->
     {% include "navbar.html" %}
 
-    <main class="admin-main">
+    <!-- harta e perdor krejt ekranin, faqet tjera kane hapsire anash -->
+    <main class="admin-main {% block main_class %}{% endblock %}">
         {% block content %}{% endblock %}
     </main>
 
