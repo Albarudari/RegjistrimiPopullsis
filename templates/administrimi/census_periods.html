@@ -1,0 +1,186 @@
+{% extends "administrimi/base_admin.html" %}
+
+{% block title %}Census period{% endblock %}
+
+{% block content %}
+<section class="admin-head census-head">
+    <h1>Census period</h1>
+    <!-- regjistrim i ri, veq supervizori kryesor edhe veq kur nuk ka nje qe po vazhdon -->
+    {% if can_change %}
+        {% if current %}
+            <button type="button" class="census-new" disabled title="End the current census first">+ New census</button>
+        {% else %}
+            <details class="census-confirm">
+                <summary class="census-new on">+ New census</summary>
+                <form method="post" action="{% url 'administrimi_census_action' %}" class="census-box">
+                    {% csrf_token %}
+                    <p class="kpi-label">New census</p>
+                    <label>Start <input type="date" name="start" required></label>
+                    <label>End <input type="date" name="end" required></label>
+                    <p><strong>Are you sure?</strong> Citizens will be able to submit between these dates.</p>
+                    <div class="census-box-buttons">
+                        <button type="submit" name="action" value="create" class="btn-red">Yes, open it</button>
+                        <a href="{% url 'administrimi_census' %}" class="admin-link">Cancel</a>
+                    </div>
+                </form>
+            </details>
+        {% endif %}
+    {% endif %}
+</section>
+
+{% for message in messages %}
+    <p class="admin-alert">{{ message }}</p>
+{% endfor %}
+
+<!-- karta e regjistrimit te tanishem, butonat djathtas -->
+<section class="panel census-card">
+    <p class="kpi-label">
+        Current census
+        {% if current %}<span class="state-chip state-{{ current.status }}">{{ current.status_label }}</span>{% endif %}
+    </p>
+    <div class="census-card-main">
+        <div>
+            <h2>{% if current %}{{ current }}{% else %}No census period{% endif %}</h2>
+            <p class="census-dates">
+                {% if current %}
+                    <b>{{ current.start_date|date:"j M Y" }} – {{ current.end_date|date:"j M Y" }}</b>
+                    <span>{{ day_label }}</span>
+                {% else %}
+                    Press New census to plan the next one
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="census-side">
+            <span class="census-count">
+                {% if current %}
+                    {% if current.is_open %}Ends in{% else %}Starts in{% endif %}
+                    {{ left.days }} days {{ left.hours }} hours {{ left.minutes }} min
+                {% else %}
+                    Citizens cannot submit
+                {% endif %}
+            </span>
+
+            <div class="census-actions">
+                {% if not can_change %}
+                    <p class="census-lock">Only the main supervisor can change the census period.</p>
+                {% elif current %}
+                    <details class="census-confirm">
+                        <summary class="admin-btn ghost">Change dates</summary>
+                        <form method="post" action="{% url 'administrimi_census_action' %}" class="census-box">
+                            {% csrf_token %}
+                            <input type="hidden" name="period" value="{{ current.id }}">
+                            <label>Start <input type="date" name="start" value="{{ current.start_date|date:'Y-m-d' }}" required></label>
+                            <label>End <input type="date" name="end" value="{{ current.end_date|date:'Y-m-d' }}" required></label>
+                            <div class="census-box-buttons">
+                                <button type="submit" name="action" value="dates" class="admin-btn">Save dates</button>
+                                <a href="{% url 'administrimi_census' %}" class="admin-link">Cancel</a>
+                            </div>
+                        </form>
+                    </details>
+
+                    {% if not current.is_open %}
+                        <details class="census-confirm">
+                            <summary class="btn-red">Start now</summary>
+                            <form method="post" action="{% url 'administrimi_census_action' %}" class="census-box">
+                                {% csrf_token %}
+                                <input type="hidden" name="period" value="{{ current.id }}">
+                                <p><strong>Are you sure?</strong> Citizens will be able to submit from today.</p>
+                                <div class="census-box-buttons">
+                                    <button type="submit" name="action" value="start_now" class="btn-red">Yes, start it</button>
+                                    <a href="{% url 'administrimi_census' %}" class="admin-link">Cancel</a>
+                                </div>
+                            </form>
+                        </details>
+                    {% endif %}
+
+                    <details class="census-confirm">
+                        <summary class="btn-red">End now</summary>
+                        <form method="post" action="{% url 'administrimi_census_action' %}" class="census-box">
+                            {% csrf_token %}
+                            <input type="hidden" name="period" value="{{ current.id }}">
+                            <p><strong>Are you sure?</strong> Citizens will not be able to submit anymore. This cannot be undone.</p>
+                            <div class="census-box-buttons">
+                                <button type="submit" name="action" value="end_now" class="btn-red">Yes, end it</button>
+                                <a href="{% url 'administrimi_census' %}" class="admin-link">Cancel</a>
+                            </div>
+                        </form>
+                    </details>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="census-progress"><span style="width: {{ progress }}%"></span></div>
+</section>
+
+<!-- historia me filtrat si te Citizens -->
+<section class="panel cit-box-wrap">
+    <div class="census-filters">
+        <div class="census-group">
+            <span class="census-filter-label">Sort</span>
+            {% for key, label in sort_choices %}
+                <a href="{% querystring sort=key %}" class="opt-chip {% if key == sort %}on{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </div>
+        <span class="census-sep"></span>
+        <div class="census-group">
+            <span class="census-filter-label">Show</span>
+            {% for key, label in show_choices %}
+                <a href="{% querystring show=key %}" class="opt-chip {% if key == show %}on{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </div>
+        <span class="census-sep"></span>
+        <form method="get" class="census-group">
+            <input type="hidden" name="sort" value="{{ sort }}">
+            <input type="hidden" name="show" value="{{ show }}">
+            <span class="census-filter-label">Years</span>
+            <select name="from" aria-label="From year">
+                <option value="">Any</option>
+                {% for y in years %}<option value="{{ y }}" {% if y == year_from %}selected{% endif %}>{{ y }}</option>{% endfor %}
+            </select>
+            <span class="muted">to</span>
+            <select name="to" aria-label="To year">
+                <option value="">Any</option>
+                {% for y in years %}<option value="{{ y }}" {% if y == year_to %}selected{% endif %}>{{ y }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="opt-chip">Apply</button>
+        </form>
+    </div>
+
+    <p class="help-showing">
+        Showing <b>{{ periods|length }}</b> · {{ sort_label|lower }} first · {% if show == "all" %}all statuses{% else %}{{ show_label|lower }}{% endif %}
+        {% if filtered %}<a href="{% url 'administrimi_census' %}">Clear</a>{% endif %}
+    </p>
+
+    <div class="cit-list">
+        {% if periods %}
+            <div class="cit-row cit-head census-row">
+                <span>Census</span>
+                <span>Start</span>
+                <span>End</span>
+                <span>Length</span>
+                <span>People</span>
+                <span>Households</span>
+                <span>Status</span>
+            </div>
+            {% for p in periods %}
+                <div class="cit-row census-row {% if p.status != 'ended' %}current{% endif %}">
+                    <strong>{{ p }}</strong>
+                    <span>{{ p.start_date|date:"d.m.Y" }}</span>
+                    <span>
+                        {{ p.end_date|date:"d.m.Y" }}
+                        {% if p.closed_at %}<small>Ended early</small>{% endif %}
+                    </span>
+                    <span class="muted">{{ p.length_days }} days</span>
+                    <!-- numrat shtohen kur te lidhet me regjistrimin -->
+                    <span>—</span>
+                    <span>—</span>
+                    <span><span class="state-chip state-{{ p.status }}">{{ p.status_label }}</span></span>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="cit-empty">No census matches these filters.</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

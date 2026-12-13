@@ -14,6 +14,6 @@ def roles(request):
         "is_main_supervisor": is_main_supervisor(user),
         # krejt ekipi: admin edhe supervizor
         "is_team": is_team,
-        # numri n'navbar, veq per ekipin qe mos me bo query per qdo vizitor
+        # numri ne navbar, veq per ekipin qe mos me bo query per qdo vizitor
         "open_help": count_open_help() if is_team else 0,
     }

@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 # ktu ruhen mesazhet qe i qojn njerzit prej faqes Help
@@ -74,14 +75,14 @@ class HelpRequest(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        # ma t'rejat nalt
+        # ma te rejat nalt
         ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.name} - {self.get_topic_display()}"
 
     def state(self):
-        # qka shihet n'faqe: "open" i ndajm n'3 sipas a e ka marr kush
+        # qka shihet ne faqe: "open" i ndajm ne 3 sipas a e ka marr dikush
         if self.status == self.OPEN:
             if self.escalated_at:
                 return "escalated"
@@ -99,3 +100,45 @@ class HelpRequest(models.Model):
             "spam": "Spam",
         }
         return labels[self.state()]
+
+
+# nje rrumbullakim i regjistrimit, qytetaret dergojne formen veq mes ketyre datave
+class CensusPeriod(models.Model):
+    start_date = models.DateField()
+    end_date = models.DateField()
+
+    # bosh, perveq kur supervizori kryesor e mbyll para kohe
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        # ma e reja nalt
+        ordering = ["-start_date"]
+
+    def __str__(self):
+        return f"Census {self.start_date.year}"
+
+    def status(self):
+        # open = sot mes datave, upcoming = fillon ma vone, ended = mbaroi ose u mbyll
+        today = timezone.localdate()
+        if self.closed_at or self.end_date < today:
+            return "ended"
+        if self.start_date > today:
+            return "upcoming"
+        return "open"
+
+    def status_label(self):
+        labels = {
+            "open": "Open",
+            "upcoming": "Starts soon",
+            "ended": "Ended",
+        }
+        return labels[self.status()]
+
+    def is_open(self):
+        return self.status() == "open"
+    
+    def length_days(self):
+        # sa dite zgjat, BASHK ME DITEN E FUNDIT
+        return (self.end_date - self.start_date).days + 1
