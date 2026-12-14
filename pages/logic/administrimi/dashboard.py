@@ -1,3 +1,5 @@
+from django.contrib.auth import get_user_model
+
 from pages.shared.contracts import regjistrimi_service
 
 
@@ -31,7 +33,12 @@ def map_data(status=""):
 
     # pinat: derguar, ne proces (ka anetare), ose pa fillu
     pins = service.find_area()
+    # numri personal edhe emaili per kerkimin e njerezve, vetem stafi e sheh kete faqe
+    users = get_user_model().objects.in_bulk([p["user_id"] for p in pins if p.get("user_id")])
     for pin in pins:
+        person = users.get(pin.get("user_id"))
+        pin["personal_id"] = (person.personal_id or "") if person else ""
+        pin["email"] = person.email if person else ""
         if pin["status"] == "submitted":
             pin["kind"] = "submitted"
         elif pin["members"]:
