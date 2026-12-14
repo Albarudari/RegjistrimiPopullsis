@@ -1,0 +1,31 @@
+{% extends "regjistrimi/census_base.html" %}
+
+{% block title %}Documents · {{ building.reference_number }}{% endblock %}
+
+{% block step %}
+        <div class="cs-k">STEP 3</div>
+        <div class="cs-h">Documents</div>
+        <div class="cs-s">Check your details for this registration.</div>
+
+        <!-- Te dhenat personale: merren nga llogaria, nuk shkruhen prape -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">Your details <span class="cs-tag">From your account</span></div>
+            <p class="cs-hint">Taken from your sign-up. You don't need to type them again.</p>
+
+            <div class="cs-grid4">
+                {% for label, value in details %}
+                    <div>
+                        <span class="cs-label">{{ label }}</span>
+                        <div class="cs-readonly cs-locked">{{ value }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <p class="cs-hint cs-after">If something is wrong, please contact us through the <a href="{% url 'help' %}">Help</a> page.</p>
+        </div>
+
+        <div class="cs-foot">
+            <a class="cs-back" href="{% url 'regjistrimi_dwelling' building.reference_number %}">&larr; Your dwelling</a>
+            <button type="submit" class="cs-btn" id="save-btn">Save and continue &rarr;</button>
+        </div>
+{% endblock %}

@@ -97,6 +97,18 @@
     .cs-back { color: #02111e; font-size: 15px; }
 
     @media (max-width: 960px) {
+            /* etiketa e vogel prane titullit, p.sh. "From your account" */
+    .cs-tag {
+        display: inline-block; margin-left: 8px; padding: 3px 10px; border-radius: 20px;
+        background: rgba(181, 136, 99, 0.12); color: #b58863; font-size: 12px; vertical-align: 2px;
+    }
+    /* fushe e mbyllur: ikona e drynit djathtas */
+    .cs-locked {
+        justify-content: space-between;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a79e9c' stroke-width='2'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: right 12px center; padding-right: 34px;
+    }
+    .cs-after { margin-top: 14px; }
         .cs-page { grid-template-columns: 1fr; padding: 20px 15px; }
             .cs-side { align-self: start; position: sticky; top: 20px; display: flex; flex-direction: column; gap: 16px; }
         .cs-grid4, .cs-grid3 { grid-template-columns: 1fr 1fr; }
