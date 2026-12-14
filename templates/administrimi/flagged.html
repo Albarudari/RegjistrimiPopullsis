@@ -1,0 +1,143 @@
+{% extends "administrimi/base_admin.html" %}
+
+{% block title %}Flagged accounts{% endblock %}
+
+{% block content %}
+<section class="admin-head">
+    <h1>Flagged accounts</h1>
+</section>
+
+{% for m in messages %}
+    <p class="admin-alert {{ m.tags }}">{{ m }}</p>
+{% endfor %}
+
+<div class="flag-layout">
+
+    <!-- ===== majtas: numrat, filtrat, lista ===== -->
+    <section class="panel flag-list">
+        <div class="flag-counts">
+            <div><p class="kpi-label">Waiting</p><b class="red">{{ counts.waiting }}</b></div>
+            <span class="line"></span>
+            <div><p class="kpi-label">Resolved</p><b>{{ counts.resolved }}</b></div>
+            <span class="line"></span>
+            <div><p class="kpi-label">Total</p><b>{{ counts.total }}</b></div>
+        </div>
+
+        <div class="flag-filters">
+            <div class="flag-filter-row">
+                <span class="census-filter-label">Show</span>
+                <div class="seg">
+                    {% for key, label in show_choices %}
+                        <a href="{% querystring show=key sel=None %}" class="{% if key == show %}on{% endif %}">{{ label }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="flag-filter-row">
+                <span class="census-filter-label">Reason</span>
+                <div class="seg seg-grid">
+                    {% for key, label in reason_choices %}
+                        <a href="{% querystring reason=key sel=None %}" class="{% if key == reason %}on{% endif %}">{{ label }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="flag-rows">
+            {% for f in flags %}
+                <a href="{% querystring sel=f.id %}" class="flag-row {% if selected and f.id == selected.id %}active{% endif %}">
+                    <span class="flag-dot {{ f.status }}"></span>
+                    <span class="flag-row-main">
+                        <b>{{ f.account.get_full_name|default:f.account.email }}</b>
+                        <span>{{ f.get_reason_display }}</span>
+                        <small>{{ f.description|truncatechars:70 }}</small>
+                    </span>
+                    <span class="flag-row-side">
+                        <small>{{ f.created_at|timesince }} ago</small>
+                        <span class="state-chip flag-{{ f.status }}">{{ f.status_label }}</span>
+                        <small>By {% firstof f.flagged_by.get_full_name f.flagged_by.email "—" %}</small>
+                    </span>
+                </a>
+            {% empty %}
+                <p class="cit-empty flag-none">No flags here.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- ===== djathtas: flagu i hapur, si email ===== -->
+    <section class="panel flag-open">
+    {% if selected %}
+        <div class="flag-open-top">
+            <h2>{{ selected.account.get_full_name|default:selected.account.email }}</h2>
+            <span class="state-chip flag-{{ selected.status }}">{{ selected.status_label }}</span>
+        </div>
+
+        <div class="flag-open-meta">
+            <span class="mono">{{ selected.account.personal_id|default:selected.account.passport_number|default:"—" }}</span>
+            <span class="flag-reason">{{ selected.get_reason_display }}</span>
+            <span class="flag-open-who">
+                <span>Flagged {{ selected.created_at|timesince }} ago by <b>{% firstof selected.flagged_by.get_full_name selected.flagged_by.email "—" %}</b></span>
+                <span>From <b>{{ selected.source|default:"—" }}</b> · Earlier flags: <b>{{ earlier }}</b></span>
+            </span>
+        </div>
+
+        <!-- mesazhi i adminit si email -->
+        <div class="flag-body">
+            {{ selected.description|linebreaks }}
+            <p class="muted">{% firstof selected.flagged_by.get_full_name selected.flagged_by.email %}</p>
+        </div>
+
+        <!-- raporti i supervizorit, kur osht mbyll -->
+        <div class="flag-review">
+            {% if selected.resolved_at %}
+                <p class="muted">
+                    {{ selected.get_outcome_display }} · resolved by {% firstof selected.resolved_by.get_full_name selected.resolved_by.email "—" %} on {{ selected.resolved_at|date:"d.m.Y H:i" }}
+                </p>
+                {{ selected.report|linebreaks }}
+            {% else %}
+                <p class="muted">Waiting for a supervisor.</p>
+            {% endif %}
+        </div>
+
+        <div class="flag-actions">
+            <!-- te Citizens, e filtrume veq kete llogari edhe me rreshtin e hapur -->
+            <a href="{% url 'administrimi_citizens' %}?q={{ selected.account.email|urlencode }}&open={{ selected.account.id }}" class="admin-btn small ghost">Open account</a>
+            <span class="spacer"></span>
+
+            {% if not selected.resolved_at %}
+                <!-- pergjigja hapet poshte mesazhit si te emaili -->
+                <details class="flag-reply-wrap">
+                    <summary class="btn-red">↩ Write report and resolve</summary>
+                    <form method="post" action="{% url 'administrimi_flag_resolve' selected.id %}" class="flag-reply">
+                        {% csrf_token %}
+                        <div class="flag-reply-head">
+                            <span>To <b>{% firstof selected.flagged_by.get_full_name selected.flagged_by.email "the team" %}</b></span>
+                            <span>Report on <b>{{ selected.account.get_full_name|default:selected.account.email }}</b> · {{ selected.get_reason_display }}</span>
+                        </div>
+
+                        <div class="flag-reply-outcome">
+                            <span class="census-filter-label">Outcome</span>
+                            <div class="opts">
+                                {% for value, label in outcomes %}
+                                    <label class="opt"><input type="radio" name="outcome" value="{{ value }}" required><span>{{ label }}</span></label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <textarea name="report" rows="7" required maxlength="3000" aria-label="Report" placeholder="Write what you checked and what you did. e.g. I checked both accounts with the citizen. He uses the first email, so I deactivated the other account and his household is now counted once."></textarea>
+
+                        <div class="flag-reply-foot">
+                            <button type="submit" class="btn-red">Resolve flag</button>
+                            <a href="{% querystring %}" class="admin-link">Cancel</a>
+                            <span class="muted">The flag is closed and your report is saved with it.</span>
+                        </div>
+                    </form>
+                </details>
+            {% endif %}
+        </div>
+    {% else %}
+        <p class="empty">Pick a flag on the left.</p>
+    {% endif %}
+    </section>
+
+</div>
+{% endblock %}

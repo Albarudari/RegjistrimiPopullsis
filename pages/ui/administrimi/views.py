@@ -7,6 +7,16 @@ from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from pages.login.roles import ADMIN, SUPERVISOR, has_role, is_main_supervisor, role_required
+from pages.logic.administrimi.accounts import (
+    EDIT_FIELDS,
+    OPEN_TABS,
+    block_email,
+    edit_person,
+    is_blocked,
+    person_details,
+    set_active,
+    unblock_email,
+)
 from pages.logic.administrimi.census import (
     PERIOD_SHOW,
     PERIOD_SORTS,
@@ -21,8 +31,6 @@ from pages.logic.administrimi.census import (
     period_years,
     start_now,
 )
-from pages.logic.administrimi.dashboard import map_data
-
 from pages.logic.administrimi.citizens import (
     ROLE_CHOICES,
     SORTS,
@@ -32,6 +40,20 @@ from pages.logic.administrimi.citizens import (
     count_citizens,
     get_user,
     search_users,
+)
+from pages.logic.administrimi.dashboard import map_data
+from pages.logic.administrimi.flags import (
+    FLAG_OUTCOMES,
+    FLAG_REASONS,
+    REASON_FILTERS,
+    SHOW_CHOICES,
+    create_flag,
+    earlier_flags,
+    flag_counts,
+    get_flag,
+    list_flags,
+    resolve_flag,
+    waiting_account_ids,
 )
 from pages.logic.administrimi.help import (
     MAX_PER_HOUR,
@@ -56,6 +78,13 @@ from pages.logic.administrimi.help import (
     unassign,
     waiting_list,
 )
+from pages.logic.administrimi.staff import (
+    find_account,
+    set_role,
+    staff_list,
+    staff_log,
+    staff_stats,
+)
 
 from .forms import HelpRequestForm
 
@@ -76,7 +105,6 @@ def home(request):
         "maps_key": settings.GOOGLE_MAPS_API_KEY,
     })
 
-    
 
 @role_required(ADMIN, SUPERVISOR)
 def citizens(request):
@@ -127,8 +155,28 @@ def citizens(request):
     if is_supervisor and opened.isdigit():
         open_person = get_user(opened)
     tab = request.GET.get("tab", "account")
-    if tab not in ["account", "household", "history"]:
+    if tab not in dict(OPEN_TABS):
         tab = "account"
+
+    # paneli i flagut hapet me ?flag=5, prej help request vjen edhe &help=3
+    flag_person = None
+    flag_id = request.GET.get("flag", "")
+    if flag_id.isdigit():
+        flag_person = get_user(flag_id)
+    flag_help = request.GET.get("help", "")
+    if not flag_help.isdigit():
+        flag_help = ""
+
+    # paneli per ndryshim te te dhenave, veq supervizori, me ?edit=5
+    edit_target = None
+    edit_id = request.GET.get("edit", "")
+    if is_supervisor and edit_id.isdigit():
+        edit_target = get_user(edit_id)
+
+    # ku kthehemi mbas nje veprimi, pa panelet e hapura
+    back = request.GET.copy()
+    for key in ["edit", "flag", "help"]:
+        back.pop(key, None)
 
     return render(request, "administrimi/citizens.html", {
         "page_obj": page_obj,
@@ -147,8 +195,53 @@ def citizens(request):
         "status_choices": STATUS_CHOICES,
         "filters_on": filters_on,
         "open_person": open_person,
+        "details": person_details(open_person) if open_person else None,
+        "open_tabs": OPEN_TABS,
         "tab": tab,
+        "flagged_ids": waiting_account_ids(),
+        "flag_person": flag_person,
+        "flag_help": flag_help,
+        "flag_reasons": FLAG_REASONS,
+        "edit_person": edit_target,
+        "edit_fields": EDIT_FIELDS,
+        "back": back.urlencode(),
     })
+
+
+# ndryshimet e supervizorit ne nje llogari: edit, deaktivizo, aktivizo
+@role_required(SUPERVISOR)
+@require_POST
+def citizen_action(request, user_id):
+    person = get_user(user_id)
+    back = request.POST.get("back", "")
+    url = reverse("administrimi_citizens") + ("?" + back if back else "")
+    if person is None:
+        return redirect(url)
+
+    action = request.POST.get("action", "")
+    error = ""
+    if action == "edit":
+        error, changed = edit_person(person, request.user, request.POST)
+        if error:
+            # kthehet te paneli i hapur me gabimin
+            messages.error(request, error)
+            return redirect(url + ("&" if back else "?") + "edit=" + str(person.id))
+        if changed:
+            messages.success(request, f"Saved {changed} change{'s' if changed > 1 else ''}.")
+        else:
+            messages.success(request, "Nothing was changed.")
+    elif action == "deactivate":
+        error = set_active(person, request.user, False)
+        if not error:
+            messages.success(request, "Account deactivated.")
+    elif action == "reactivate":
+        error = set_active(person, request.user, True)
+        if not error:
+            messages.success(request, "Account reactivated.")
+
+    if error:
+        messages.error(request, error)
+    return redirect(url)
 
 
 # te dhenat e plota veq supervizori
@@ -166,8 +259,11 @@ def help_page(request):
     if request.method == "POST":
         form = HelpRequestForm(request.POST)
         if form.is_valid():
+            # emailat e bllokuar nuk munen me qu
+            if is_blocked(form.cleaned_data["email"]):
+                form.add_error(None, "We cannot accept messages from this email address.")
             # max 3 mesazhe ne ore per 1 email
-            if too_many_requests(form.cleaned_data["email"]):
+            elif too_many_requests(form.cleaned_data["email"]):
                 form.add_error(None, f"You've already sent {MAX_PER_HOUR} messages in the last hour. "
                                      "Please wait a bit, we'll answer the ones you sent.")
             else:
@@ -233,6 +329,7 @@ def help_requests(request):
         "page_obj": page_obj,
         "selected": selected,
         "is_mine": selected is not None and selected.assigned_to_id == request.user.id,
+        "email_blocked": is_blocked(selected.email) if selected else False,
         "who": who,
         "state": state,
         "topic": topic,
@@ -292,6 +389,32 @@ def help_request_status(request, help_id):
     return redirect(url)
 
 
+# supervizori: blloko emailin ose deaktivizo llogarine prej nje help request
+@role_required(SUPERVISOR)
+@require_POST
+def help_account_action(request, help_id):
+    item = get_help(help_id)
+    back = request.POST.get("back", "")
+    url = reverse("administrimi_help") + ("?" + back if back else "")
+    if item is None:
+        return redirect(url)
+
+    action = request.POST.get("action", "")
+    if action == "block":
+        block_email(item.email, request.user, item.user)
+        messages.success(request, "Email blocked from Help requests.")
+    elif action == "unblock":
+        unblock_email(item.email, request.user, item.user)
+        messages.success(request, "Email can send Help requests again.")
+    elif action == "deactivate" and item.user:
+        error = set_active(item.user, request.user, False)
+        if error:
+            messages.error(request, error)
+        else:
+            messages.success(request, "Account deactivated.")
+    return redirect(url)
+
+
 def read_date(text):
     # data prej formes, None nese mungon ose osht gabim
     try:
@@ -300,7 +423,6 @@ def read_date(text):
         return None
 
 
-# supervizoret e shohin, veq supervizori kryesor ndryshon
 # supervizoret e shohin, veq supervizori kryesor ndryshon
 @role_required(SUPERVISOR)
 def census_periods(request):
@@ -367,3 +489,135 @@ def census_period_action(request):
     if error:
         messages.error(request, error)
     return redirect("administrimi_census")
+
+
+# adminat edhe supervizoret e shenojne nje llogari per kontroll
+@role_required(ADMIN, SUPERVISOR)
+@require_POST
+def flag_account(request):
+    account_id = request.POST.get("account", "")
+    if not account_id.isdigit():
+        account_id = ""
+    help_id = request.POST.get("help", "")
+    help_request = get_help(help_id) if help_id.isdigit() else None
+
+    source = "Citizens page"
+    if help_request:
+        source = "Help request · " + help_request.get_topic_display()
+
+    error = create_flag(
+        account_id or 0,
+        request.user,
+        request.POST.get("reason", ""),
+        request.POST.get("description", ""),
+        source,
+        help_request,
+    )
+    if error:
+        # kthehet te paneli i hapur me gabimin
+        messages.error(request, error)
+        url = reverse("administrimi_citizens") + "?flag=" + account_id
+        if help_request:
+            url = url + "&help=" + str(help_request.id)
+        return redirect(url)
+
+    messages.success(request, "Account flagged. A supervisor will review it.")
+    if help_request:
+        return redirect(reverse("administrimi_help") + "?sel=" + str(help_request.id))
+    return redirect("administrimi_citizens")
+
+
+# veq supervizoret i shohin edhe i mbyllin
+@role_required(SUPERVISOR)
+def flagged(request):
+    # filtrat vijn prej URL-se, i pranojm veq vlerat qe i njohim
+    show = request.GET.get("show", "waiting")
+    reason = request.GET.get("reason", "all")
+    if show not in dict(SHOW_CHOICES):
+        show = "waiting"
+    if reason not in dict(REASON_FILTERS):
+        reason = "all"
+
+    flags = list_flags(show, reason)
+
+    # flagu i hapur djathtas: ai i klikum, ose i pari ne liste
+    selected = None
+    sel = request.GET.get("sel", "")
+    if sel.isdigit():
+        selected = get_flag(sel)
+    if selected is None:
+        selected = flags.first()
+
+    return render(request, "administrimi/flagged.html", {
+        "flags": flags,
+        "selected": selected,
+        "earlier": earlier_flags(selected) if selected else 0,
+        "counts": flag_counts(),
+        "show": show,
+        "reason": reason,
+        "show_choices": SHOW_CHOICES,
+        "reason_choices": REASON_FILTERS,
+        "outcomes": FLAG_OUTCOMES,
+    })
+
+
+@role_required(SUPERVISOR)
+@require_POST
+def flag_resolve(request, flag_id):
+    error = resolve_flag(
+        flag_id,
+        request.user,
+        request.POST.get("outcome", ""),
+        request.POST.get("report", ""),
+    )
+    if error:
+        messages.error(request, error)
+    else:
+        # veprimet shtese qe supervizori i zgjodh te raporti
+        flag = get_flag(flag_id)
+        if request.POST.get("deactivate"):
+            problem = set_active(flag.account, request.user, False)
+            if problem:
+                messages.error(request, problem)
+        if request.POST.get("block"):
+            block_email(flag.account.email, request.user, flag.account)
+        messages.success(request, "Flag resolved.")
+    return redirect(reverse("administrimi_flagged") + "?sel=" + str(flag_id) + "&show=all")
+
+
+# ekipi: kush osht admin edhe supervizor
+@role_required(SUPERVISOR)
+def staff(request):
+    return render(request, "administrimi/staff.html", {
+        "staff": staff_list(),
+        "stats": staff_stats(),
+        "log": staff_log(),
+        "can_make_sup": is_main_supervisor(request.user),
+    })
+
+
+@role_required(SUPERVISOR)
+@require_POST
+def staff_action(request):
+    action = request.POST.get("action", "")
+    role = request.POST.get("role", "")
+
+    person = None
+    if action == "add":
+        person = find_account(request.POST.get("find", ""))
+        if person is None:
+            messages.error(request, "No account found with that personal number or email.")
+            return redirect("administrimi_staff")
+    elif action == "role":
+        person_id = request.POST.get("person", "")
+        if person_id.isdigit():
+            person = get_user(person_id)
+    if person is None:
+        return redirect("administrimi_staff")
+
+    error = set_role(person, request.user, role)
+    if error:
+        messages.error(request, error)
+    else:
+        messages.success(request, "Role updated.")
+    return redirect("administrimi_staff")

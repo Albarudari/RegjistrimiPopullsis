@@ -14,7 +14,7 @@
 </section>
 
 {% for m in messages %}
-    <p class="admin-alert">{{ m }}</p>
+    <p class="admin-alert {{ m.tags }}">{{ m }}</p>
 {% endfor %}
 
 <div class="help-layout">
@@ -24,7 +24,7 @@
         <form method="get" class="help-search">
             <input type="search" name="q" value="{{ query }}" placeholder="Search name, email or message">
 
-            <!-- details hapet/mbyllet vet, s'na duhet JS -->
+            <!-- details hapet/mbyllet vet -->
             <details class="filter-wrap">
                 <summary class="filter-btn {% if filters_on %}on{% endif %}" title="Filters">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"></path></svg>
@@ -143,7 +143,7 @@
             Received {{ selected.created_at|date:"d.m H:i" }}
             {% if selected.taken_at %} · taken by {% firstof selected.assigned_to.get_full_name selected.assigned_to.email %} at {{ selected.taken_at|date:"H:i" }}{% endif %}
             {% if selected.escalated_at %} · sent to supervisor at {{ selected.escalated_at|date:"H:i" }}{% endif %}
-             {% if selected.answered_at %} · replied by email by {% firstof selected.answered_by.get_full_name selected.answered_by.email %} at {{ selected.answered_at|date:"d.m H:i" }}{% endif %}
+            {% if selected.answered_at %} · replied by email by {% firstof selected.answered_by.get_full_name selected.answered_by.email %} at {{ selected.answered_at|date:"d.m H:i" }}{% endif %}
             {% if selected.spam_by %} · marked as spam by {% firstof selected.spam_by.get_full_name selected.spam_by.email %}{% endif %}
         </p>
 
@@ -162,7 +162,6 @@
 
             {% elif s == "taken" or s == "escalated" %}
                 {% if is_mine and s == "taken" %}
-                                    
                     <button type="submit" name="action" value="answered" class="admin-btn">Replied by email</button>
                     <button type="submit" name="action" value="give_back" class="admin-btn ghost">Give back</button>
                     {% if not is_supervisor %}
@@ -194,15 +193,22 @@
             <span class="spacer"></span>
 
             <!-- butoni i kuq -->
-            {% if is_supervisor %}
-                <!-- keto vijn ma von (Block email / deactivate) -->
-                <button type="button" class="btn-danger" disabled>
-                    {% if selected.user %}Deactivate account{% else %}Block this email{% endif %}
-                </button>
+                        {% if is_supervisor %}
+                <!-- keta butona i qojne te nje faqe tjeter permes formaction -->
+                {% if email_blocked %}
+                    <button type="submit" formaction="{% url 'administrimi_help_account' selected.id %}" name="action" value="unblock" class="admin-btn ghost">Unblock email</button>
+                {% else %}
+                    <button type="submit" formaction="{% url 'administrimi_help_account' selected.id %}" name="action" value="block" class="btn-danger"
+                            onclick="return confirm('Block this email from sending help requests?')">Block this email</button>
+                {% endif %}
+                {% if selected.user and selected.user.is_active and not selected.user.is_superuser and selected.user != user %}
+                    <button type="submit" formaction="{% url 'administrimi_help_account' selected.id %}" name="action" value="deactivate" class="btn-danger"
+                            onclick="return confirm('Deactivate this account? They will not be able to log in.')">Deactivate account</button>
+                {% endif %}
             {% elif is_mine and s == "taken" %}
                 {% if selected.user %}
-                    <!-- flag vjen n'hapin e flagave -->
-                    <button type="button" class="btn-danger" disabled>Flag account</button>
+                    <!-- hap panelin e flagut te Citizens, e din prej cilit help request vjen -->
+                    <a href="{% url 'administrimi_citizens' %}?flag={{ selected.user.id }}&help={{ selected.id }}" class="btn-danger">Flag account</a>
                 {% else %}
                     <button type="submit" name="action" value="spam" class="btn-danger"
                             onclick="return confirm('Mark this request as spam?')">Mark as spam</button>
