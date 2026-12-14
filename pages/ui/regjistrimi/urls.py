@@ -7,6 +7,7 @@ urlpatterns = [
     path("building/start/", views.building_start, name="regjistrimi_building_start"),
     path("building/<str:reference>/", views.building, name="regjistrimi_building"),
     path("building/<str:reference>/dwelling/", views.dwelling, name="regjistrimi_dwelling"),
+    path("building/<str:reference>/documents/", views.documents, name="regjistrimi_documents"),
     path("building/<str:reference>/household/", views.household, name="regjistrimi_household"),
     path("building/<str:reference>/agriculture/", views.agriculture, name="regjistrimi_agriculture"),
     path("building/<str:reference>/people/", views.people, name="regjistrimi_people"),

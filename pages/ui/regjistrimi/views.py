@@ -21,6 +21,7 @@ from .forms import (
 STEPS = [
     ("The building", "Type, year, materials"),
     ("Your dwelling", "Rooms, water, heating"),
+    ("Documents", "Your details"),
     ("Your household", "Members, visitors, amenities"),
     ("Agriculture", "Land, livestock"),
     ("About each person", "Questions for each member"),
@@ -44,6 +45,7 @@ def side_steps(building):
     private = building.place_kind != Building.COLLECTIVE
     dwelling = Dwelling.objects.filter(building=building).first()
     step2_done = private and dwelling is not None
+    docs_done = step2_done and building.details_confirmed_at is not None
 
     # hapi 3 hapet veq kur banesa ka banore te zakonshem
     step3_open = step2_done and not dwelling.ends_interview
@@ -65,6 +67,7 @@ def side_steps(building):
     info = {
         "The building": (reverse("regjistrimi_building", args=[ref]), step1_done),
         "Your dwelling": (reverse("regjistrimi_dwelling", args=[ref]) if step1_done and private else None, step2_done),
+        "Documents": (reverse("regjistrimi_documents", args=[ref]) if step2_done else None, docs_done),
         "Your household": (reverse("regjistrimi_household", args=[ref]) if step3_open else None, step3_done),
         "Agriculture": (reverse("regjistrimi_agriculture", args=[ref]) if step3_done else None, step4_done),
         "About each person": (reverse("regjistrimi_people", args=[ref]) if step3_done else None, step5_done),
@@ -78,8 +81,8 @@ def side_steps(building):
     if not private:
         step_list = COLLECTIVE_STEPS
     elif dwelling and dwelling.ends_interview:
-        # banese pa banore (ose i pastrehe): veq ndertesa, banesa dhe kontrolli
-        step_list = [STEPS[0], STEPS[1], STEPS[-1]]
+        # banese pa banore (ose i pastrehe): veq ndertesa, banesa, dokumentet dhe kontrolli
+        step_list = [STEPS[0], STEPS[1], STEPS[2], STEPS[-1]]
     else:
         step_list = STEPS
 
@@ -189,9 +192,8 @@ def dwelling(request, reference):
             dwelling.building = building
             dwelling.save()
             if dwelling.ends_interview:
-                messages.info(request, "Saved. This dwelling has no usual residents, so the questionnaire ends here.")
-                return redirect("regjistrimi_dwelling", reference=building.reference_number)
-            return redirect("regjistrimi_household", reference=building.reference_number)
+                messages.info(request, "Saved. This dwelling has no usual residents, so the questionnaire ends after this step.")
+            return redirect("regjistrimi_documents", reference=building.reference_number)
     else:
         form = DwellingForm(instance=dwelling)
 
@@ -203,8 +205,62 @@ def dwelling(request, reference):
     })
 
 
+def account_details(user):
+    # te dhenat nga sign up, veq ato qe jane plotesu
+    if user.citizenship:
+        citizenship = user.citizenship.name
+    elif user.citizenship_type == user.KOSOVO:
+        citizenship = "Kosovo"
+    else:
+        citizenship = ""
 
-# hapi 3: ekonomia familjare (R2: Lista 1, Lista 2, pronesia, pajisjet)
+    rows = [
+        ("First name", user.first_name),
+        ("Last name", user.last_name),
+        ("Parent's name", user.parent_name),
+        ("Personal number", user.personal_id or ""),
+        ("Passport number", user.passport_number or ""),
+        ("Date of birth", user.date_of_birth.strftime("%d.%m.%Y") if user.date_of_birth else ""),
+        ("Place of birth", user.place_of_birth),
+        ("Gender", user.get_gender_display() if user.gender else ""),
+        ("Citizenship", citizenship),
+        ("Email", user.email),
+        ("Phone", user.phone_number),
+    ]
+    return [(label, value) for label, value in rows if value]
+
+
+# hapi 3: dokumentet (tani veq te dhenat personale nga llogaria)
+@role_required(CITIZEN)
+def documents(request, reference):
+    building = get_object_or_404(Building, reference_number=reference, user=request.user)
+
+    if is_locked(request, building):
+        return redirect("regjistrimi_review", reference=building.reference_number)
+
+    # pa hapin 2 s'ka hap 3
+    dwelling = Dwelling.objects.filter(building=building).first()
+    if building.place_kind == Building.COLLECTIVE or dwelling is None:
+        messages.info(request, "Please finish the dwelling questions first.")
+        return redirect("regjistrimi_building", reference=building.reference_number)
+
+    if request.method == "POST":
+        # ruhet qe i ka konfirmu te dhenat, edhe kur
+        building.details_confirmed_at = timezone.now()
+        building.save(update_fields=["details_confirmed_at"])
+        if dwelling.ends_interview:
+            return redirect("regjistrimi_review", reference=building.reference_number)
+        return redirect("regjistrimi_household", reference=building.reference_number)
+
+    return render(request, "regjistrimi/documents.html", {
+        "building": building,
+        "steps": side_steps(building),
+        "current_step": 3,
+        "details": account_details(request.user),
+    })
+
+
+# hapi 4: ekonomia familjare (R2: Lista 1, Lista 2, pronesia, pajisjet)
 @role_required(CITIZEN)
 def household(request, reference):
     building = get_object_or_404(Building, reference_number=reference, user=request.user)
@@ -266,7 +322,7 @@ def household(request, reference):
         "amenities": [form[name] for name in HouseholdForm.AMENITY_NAMES],
         "building": building,
         "steps": side_steps(building),
-        "current_step": 3,
+        "current_step": 4,
     })
 
 
@@ -279,7 +335,7 @@ def load_household(request, reference):
     return building, household
 
 
-# hapi 4: bujqesia (R2 3-7)
+# hapi 5: bujqesia (R2 3-7)
 @role_required(CITIZEN)
 def agriculture(request, reference):
     building, household = load_household(request, reference)
@@ -326,11 +382,11 @@ def agriculture(request, reference):
         "animals": [form[name] for name in AgricultureForm.ANIMALS],
         "building": building,
         "steps": side_steps(building),
-        "current_step": 4,
+        "current_step": 5,
     })
 
 
-# hapi 5: e hap personin e pare qe s'e ka plotesu ende
+# hapi 6: e hap personin e pare qe s'e ka plotesu ende
 @role_required(CITIZEN)
 def people(request, reference):
     building, household = load_household(request, reference)
@@ -342,7 +398,7 @@ def people(request, reference):
     return redirect("regjistrimi_person", reference=building.reference_number, member_id=member.id)
 
 
-# hapi 5: pyetjet per nje person (R3)
+# hapi 6: pyetjet per nje person (R3)
 @role_required(CITIZEN)
 def person(request, reference, member_id):
     building, household = load_household(request, reference)
@@ -390,12 +446,12 @@ def person(request, reference, member_id):
         "difficulties": difficulties,
         "building": building,
         "steps": side_steps(building),
-        "current_step": 5,
+        "current_step": 6,
     })
 
 
 
-# hapi 7: demet nga lufta 1998/1999 (R4)
+# hapi 8: demet nga lufta 1998/1999 (R4)
 @role_required(CITIZEN)
 def war(request, reference):
     building, household = load_household(request, reference)
@@ -435,12 +491,12 @@ def war(request, reference):
         "counts": [form[name] for name in WarDamageForm.COUNTS],
         "building": building,
         "steps": side_steps(building),
-        "current_step": 7,
+        "current_step": 8,
     })
 
 
 
-# hapi 6: anetaret qe jetojne jashte Kosoves (S1)
+# hapi 7: anetaret qe jetojne jashte Kosoves (S1)
 @role_required(CITIZEN)
 def abroad(request, reference):
     building, household = load_household(request, reference)
@@ -475,7 +531,7 @@ def abroad(request, reference):
         "people_abroad": people_abroad,
         "building": building,
         "steps": side_steps(building),
-        "current_step": 6,
+        "current_step": 7,
     })
 
 
@@ -492,7 +548,7 @@ def review(request, reference):
     household = Household.objects.filter(dwelling=dwelling).first() if dwelling else None
     agriculture = Agriculture.objects.filter(household=household).first() if household else None
     war_damage = WarDamage.objects.filter(household=household).first() if household else None
-    
+
     if request.method == "POST" and building.status != Building.SUBMITTED:
         form = ReviewForm(request.POST)
         if missing:

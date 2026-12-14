@@ -104,6 +104,8 @@ class Building(models.Model):
     reference_number = models.CharField("Reference number", max_length=20, unique=True, null=True, blank=True, editable=False)
     status = models.CharField(max_length=20, choices=STATUSES, default=DRAFT)
     submitted_at = models.DateTimeField("Submitted at", null=True, blank=True)
+        # kur i ka konfirmu te dhenat personale (hapi Documents)
+    details_confirmed_at = models.DateTimeField(null=True, blank=True)
 
     # adresa (vjen prej Google, useri munet me rregullu)
     address = models.CharField("Address from the map", max_length=255, blank=True)
