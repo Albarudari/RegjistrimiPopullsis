@@ -135,3 +135,6 @@ AUTHENTICATION_BACKENDS = [
 
 # Google Maps API key
 GOOGLE_MAPS_API_KEY = os.environ.get("GOOGLE_MAPS_API_KEY", "")
+
+# dokumentet e ngarkuara: ruhen ketu, jashte static, pa link publik
+PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"

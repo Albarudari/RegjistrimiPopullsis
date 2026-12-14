@@ -4,3 +4,4 @@ __pycache__/
 db.sqlite3
 .envgit add .
 .env
+private_media/
