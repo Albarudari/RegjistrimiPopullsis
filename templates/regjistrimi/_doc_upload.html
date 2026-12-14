@@ -1,0 +1,13 @@
+{# nje kuti per ngarkimin e nje dokumenti te prones #}
+<div class="cs-up-field">
+    <label class="cs-up {% if tile.doc %}done{% endif %}">
+        {{ tile.field }}
+        <strong>{{ tile.title }}</strong>
+        <small class="cs-up-name" data-hint="{{ tile.hint }}">{% if tile.doc %}{{ tile.doc.original_name }}{% else %}{{ tile.hint }}{% endif %}</small>
+        <span class="cs-up-btn">{% if tile.doc %}Replace file{% else %}Choose file{% endif %}</span>
+    </label>
+    {% if tile.doc %}
+        <a class="cs-up-open" href="{% url 'regjistrimi_document_file' tile.doc.id %}" target="_blank" rel="noopener">Open uploaded file</a>
+    {% endif %}
+    {{ tile.field.errors }}
+</div>

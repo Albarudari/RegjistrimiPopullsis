@@ -15,4 +15,5 @@ urlpatterns = [
     path("building/<str:reference>/abroad/", views.abroad, name="regjistrimi_abroad"),
     path("building/<str:reference>/war/", views.war, name="regjistrimi_war"),
     path("building/<str:reference>/review/", views.review, name="regjistrimi_review"),
+    path("documents/<int:document_id>/", views.document_file, name="regjistrimi_document_file"),
 ]

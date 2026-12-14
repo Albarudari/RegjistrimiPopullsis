@@ -5,7 +5,7 @@
 {% block step %}
         <div class="cs-k">STEP 3</div>
         <div class="cs-h">Documents</div>
-        <div class="cs-s">Check your details for this registration.</div>
+        <div class="cs-s">Prove that you own or live at this address.</div>
 
         <!-- Te dhenat personale: merren nga llogaria, nuk shkruhen prape -->
         <div class="cs-blk">
@@ -24,8 +24,67 @@
             <p class="cs-hint cs-after">If something is wrong, please contact us through the <a href="{% url 'help' %}">Help</a> page.</p>
         </div>
 
+        <!-- Pronesia -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">
+                Proof of ownership
+                {% if building.documents.exists %}
+                    <span class="cs-status {{ building.ownership_status }}">{{ building.get_ownership_status_display }}</span>
+                {% endif %}
+            </div>
+            <p class="cs-hint">The property certificate, or another official document if you don't have one.</p>
+            {% if building.ownership_status == "rejected" and building.ownership_reason %}
+                <p class="cs-reject"><b>Rejected:</b> {{ building.ownership_reason }} Please upload a new document.</p>
+            {% endif %}
+
+            <div class="cs-grid3">
+                {% for tile in ownership_tiles %}
+                    {% include "regjistrimi/_doc_upload.html" %}
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Vendbanimi -->
+        <div class="cs-blk">
+            <div class="cs-blk-title">
+                Proof of residence <span class="cs-tag">At least one</span>
+                {% if building.documents.exists %}
+                    <span class="cs-status {{ building.residence_status }}">{{ building.get_residence_status_display }}</span>
+                {% endif %}
+            </div>
+            <p class="cs-hint">A recent bill or an official document with this address.</p>
+            {% if building.residence_status == "rejected" and building.residence_reason %}
+                <p class="cs-reject"><b>Rejected:</b> {{ building.residence_reason }} Please upload a new document.</p>
+            {% endif %}
+
+            <div class="cs-grid3">
+                {% for tile in residence_tiles %}
+                    {% include "regjistrimi/_doc_upload.html" %}
+                {% endfor %}
+            </div>
+
+            <p class="cs-hint cs-after">Documents are stored privately. Only you and the census administrators can see them.</p>
+        </div>
+
         <div class="cs-foot">
             <a class="cs-back" href="{% url 'regjistrimi_dwelling' building.reference_number %}">&larr; Your dwelling</a>
             <button type="submit" class="cs-btn" id="save-btn">Save and continue &rarr;</button>
         </div>
+{% endblock %}
+
+{% block step_scripts %}
+<script>
+    // kur zgjidhet nje fajll: shfaq emrin e tij ne kuti
+    document.querySelectorAll(".cs-up input[type=file]").forEach(input => {
+        input.addEventListener("change", () => {
+            const tile = input.closest(".cs-up");
+            const name = tile.querySelector(".cs-up-name");
+            const file = input.files[0];
+            if (!file) return;
+            tile.classList.add("done");
+            name.textContent = file.name;
+            tile.querySelector(".cs-up-btn").textContent = "✓ Selected";
+        });
+    });
+</script>
 {% endblock %}

@@ -804,3 +804,36 @@ class ReviewForm(forms.Form):
         label="I confirm the answers are true and complete for everyone in this household.",
         error_messages={"required": "Tick the confirmation first."},
     )
+
+    # ---------------------------------------------------------------
+# hapi Documents: dokumentet e pronesise dhe te vendbanimit
+from pages.db.regjistrimi.models import PropertyDocument
+from pages.login.forms import document_field
+
+
+class DocumentsForm(forms.Form):
+    # emrat e fushave jane te njejt si llojet te PropertyDocument
+    certificate = document_field()
+    other_ownership = document_field()
+    electricity_bill = document_field()
+    water_bill = document_field()
+    other_address = document_field()
+
+    def __init__(self, *args, existing_kinds=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        # llojet qe jane ngarkuar me heret (nuk kerkohen prape)
+        self.existing_kinds = set(existing_kinds)
+
+    def clean(self):
+        data = super().clean()
+        chosen = {name for name in PropertyDocument.OWNERSHIP_KINDS + PropertyDocument.RESIDENCE_KINDS if data.get(name)}
+        have = chosen | self.existing_kinds
+
+        if not have & set(PropertyDocument.OWNERSHIP_KINDS):
+            self.add_error("certificate", "Upload the property certificate or another official document.")
+        if not have & set(PropertyDocument.RESIDENCE_KINDS):
+            self.add_error("electricity_bill", "Upload at least one proof of residence.")
+        return data
+
+    def files_by_kind(self):
+        return {name: self.cleaned_data.get(name) for name in PropertyDocument.OWNERSHIP_KINDS + PropertyDocument.RESIDENCE_KINDS}

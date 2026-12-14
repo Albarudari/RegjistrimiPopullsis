@@ -1,9 +1,13 @@
+import os
+import uuid
 from datetime import date
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django_countries.fields import CountryField
+
+from pages.login.models import PENDING, VERIFICATION_STATUSES, private_storage
 
 
 # 38 komunat e Kosoves
@@ -104,8 +108,23 @@ class Building(models.Model):
     reference_number = models.CharField("Reference number", max_length=20, unique=True, null=True, blank=True, editable=False)
     status = models.CharField(max_length=20, choices=STATUSES, default=DRAFT)
     submitted_at = models.DateTimeField("Submitted at", null=True, blank=True)
-        # kur i ka konfirmu te dhenat personale (hapi Documents)
+
+    # kur i ka konfirmu te dhenat personale (hapi Documents)
     details_confirmed_at = models.DateTimeField(null=True, blank=True)
+
+    # verifikimi i dokumenteve: pronesia dhe vendbanimi, secili me statusin e vet
+    ownership_status = models.CharField(max_length=10, choices=VERIFICATION_STATUSES, default=PENDING)
+    ownership_reason = models.TextField(blank=True)
+    ownership_checked_at = models.DateTimeField(null=True, blank=True)
+    ownership_checked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+    )
+    residence_status = models.CharField(max_length=10, choices=VERIFICATION_STATUSES, default=PENDING)
+    residence_reason = models.TextField(blank=True)
+    residence_checked_at = models.DateTimeField(null=True, blank=True)
+    residence_checked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+    )
 
     # adresa (vjen prej Google, useri munet me rregullu)
     address = models.CharField("Address from the map", max_length=255, blank=True)
@@ -917,3 +936,46 @@ class MemberAbroad(models.Model):
 
     def __str__(self):
         return self.full_name
+
+
+# ---------------------------------------------------------------
+# Dokumentet e prones: pronesia dhe vendbanimi (i kontrollon admini)
+
+def property_upload_path(instance, filename):
+    # emer i rastesishem, qe mos me u ditur emri origjinal
+    extension = os.path.splitext(filename)[1].lower()
+    return f"property/{instance.building_id}/{uuid.uuid4().hex}{extension}"
+
+
+class PropertyDocument(models.Model):
+    CERTIFICATE = "certificate"
+    OTHER_OWNERSHIP = "other_ownership"
+    ELECTRICITY_BILL = "electricity_bill"
+    WATER_BILL = "water_bill"
+    OTHER_ADDRESS = "other_address"
+    KINDS = [
+        (CERTIFICATE, "Property certificate"),
+        (OTHER_OWNERSHIP, "Other official document (ownership)"),
+        (ELECTRICITY_BILL, "Electricity bill"),
+        (WATER_BILL, "Water bill"),
+        (OTHER_ADDRESS, "Other document with the address"),
+    ]
+
+    # dy grupet qe i kontrollon admini
+    OWNERSHIP = "ownership"
+    RESIDENCE = "residence"
+    OWNERSHIP_KINDS = [CERTIFICATE, OTHER_OWNERSHIP]
+    RESIDENCE_KINDS = [ELECTRICITY_BILL, WATER_BILL, OTHER_ADDRESS]
+
+    building = models.ForeignKey(Building, on_delete=models.CASCADE, related_name="documents")
+    kind = models.CharField(max_length=20, choices=KINDS)
+    file = models.FileField(upload_to=property_upload_path, storage=private_storage)
+    original_name = models.CharField(max_length=255)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def category(self):
+        return self.OWNERSHIP if self.kind in self.OWNERSHIP_KINDS else self.RESIDENCE
+
+    def __str__(self):
+        return f"{self.get_kind_display()} ({self.building.reference_number})"

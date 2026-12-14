@@ -96,6 +96,30 @@
     .cs-btn:disabled { opacity: 0.7; cursor: wait; }
     .cs-back { color: #02111e; font-size: 15px; }
 
+/* hapi Documents: kutite per ngarkim */
+    .cs-up-field { display: flex; flex-direction: column; }
+    .cs-up {
+        position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px;
+        padding: 22px 14px; border: 2px dashed #c9b8ac; border-radius: 12px;
+        background: #fbf8f6; text-align: center; cursor: pointer; height: 100%;
+    }
+    .cs-up:hover { border-color: #b58863; }
+    .cs-up input[type="file"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .cs-up:has(input:focus-visible) { outline: 2px solid #b58863; outline-offset: 2px; }
+    .cs-up strong { font-size: 15px; }
+    .cs-up-name { color: #3d4d55; font-size: 13px; word-break: break-all; }
+    .cs-up-btn { margin-top: 6px; padding: 7px 14px; border: 1px solid #02111e; border-radius: 8px; font-size: 13px; font-weight: bold; }
+    .cs-up.done { border-style: solid; border-color: #b58863; background: #ffffff; }
+    .cs-up.done .cs-up-btn { background: #b58863; border-color: #b58863; color: #ffffff; }
+    .cs-up-open { margin-top: 6px; font-size: 13px; color: #b58863; font-weight: bold; text-align: center; }
+
+    /* statusi i kontrollit nga admini */
+    .cs-status { display: inline-block; margin-left: 8px; padding: 3px 10px; border-radius: 20px; font-size: 12px; vertical-align: 2px; }
+    .cs-status.pending { background: rgba(181, 136, 99, 0.15); color: #8a6446; }
+    .cs-status.verified { background: #e3efe6; color: #2f6b45; }
+    .cs-status.rejected { background: #fbedeb; color: #C0392B; }
+    .cs-reject { margin: 0 0 12px; padding: 10px 14px; border-left: 4px solid #C0392B; background: #fbedeb; color: #C0392B; font-size: 14px; }
+
     @media (max-width: 960px) {
             /* etiketa e vogel prane titullit, p.sh. "From your account" */
     .cs-tag {
@@ -146,7 +170,7 @@
     </aside>
 
     <!-- Djathtas: hapi aktual -->
-    <form method="post" class="cs-card" id="step-form" novalidate>
+        <form method="post" enctype="multipart/form-data" class="cs-card" id="step-form" novalidate>
         {% csrf_token %}
 
         {% for msg in messages %}
@@ -155,6 +179,7 @@
 
         {% block step %}{% endblock %}
     </form>
+        
 </div>
 {% endblock %}
 
