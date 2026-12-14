@@ -31,7 +31,7 @@ def find_area(south=None, west=None, north=None, east=None):
 
     pins = []
     for b in buildings:
-        pins.append({
+                pins.append({
             "ref": b.reference_number,
             "status": b.status,
             "lat": float(b.latitude),
@@ -39,6 +39,7 @@ def find_area(south=None, west=None, north=None, east=None):
             "address": b.address,
             "municipality": b.municipality,
             "added_by": user_name(b.user),
+            "user_id": b.user_id,
             "members": b.members_count,
         })
     return pins
