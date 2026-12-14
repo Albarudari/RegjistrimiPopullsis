@@ -7,10 +7,11 @@
 <div class="map-page">
     <div id="admin-map" class="map-fill"></div>
 
-    <!-- kerkimi nalt majtas, kerkimi i adresave lidhet me kodin e kerkimit te regjistrimit -->
+    <!-- kerkimi nalt majtas: njerezit me numer personal ose email, adresat prej google -->
     <div class="frost map-search">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9c2bd" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
-        <input type="search" aria-label="Search an address or place" placeholder="Search an address or place (Google)">
+        <input type="search" id="map-search-input" aria-label="Search a person, address or place" placeholder="Search a person, address or place">
+        <div id="people-results" class="frost map-people-results" hidden></div>
         <details class="map-filter">
             <summary>Filters ▾</summary>
             <div class="frost map-filter-pop">
@@ -46,74 +47,72 @@
         {% endif %}
     </div>
 
-    {% if panels_on %}
-        <!-- njerezit e numeruar edhe llogarite -->
-        <section class="frost map-panel map-people">
-            <div>
-                <p class="map-label">People counted <span class="map-live">Live</span></p>
-                <span class="map-num">{% if data %}{{ data.totals.people }}{% else %}—{% endif %}</span>
-                <span class="map-small">
-                    {% if data %}{{ data.totals.households }} households · ▲ {{ data.totals.submitted_today }} today{% else %}Shown after registration is connected{% endif %}
-                </span>
+    <!-- njerezit e numeruar edhe llogarite -->
+    <section class="frost map-panel map-people">
+        <div>
+            <p class="map-label">People counted <span class="map-live">Live</span></p>
+            <span class="map-num">{% if data %}{{ data.totals.people }}{% else %}—{% endif %}</span>
+            <span class="map-small">
+                {% if data %}{{ data.totals.households }} households · ▲ {{ data.totals.submitted_today }} today{% else %}Shown after registration is connected{% endif %}
+            </span>
+        </div>
+        <div class="map-people-side">
+            <p class="map-label">Citizen accounts</p>
+            <span class="map-num">{{ accounts }}</span>
+            <a href="{% url 'administrimi_citizens' %}" class="map-small map-link">Open list</a>
+        </div>
+    </section>
+
+    <!-- komunat me ma shume njerez -->
+    <section class="frost map-panel map-cities">
+        <p class="map-label">Top cities <span class="map-small">people counted</span></p>
+        {% if data and data.cities %}
+            {% for c in data.cities %}
+                <div class="map-city">
+                    <span class="map-rank {% if forloop.first %}first{% elif forloop.counter < 4 %}top{% endif %}">{{ forloop.counter }}</span>
+                    <b>{{ c.city }}</b>
+                    <span class="map-track"><span class="map-fillbar {% if forloop.first %}first{% endif %}" style="width: {{ c.width }}%"></span></span>
+                    <span class="map-city-n">{{ c.people }}</span>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="map-small">Shown after registration is connected</p>
+        {% endif %}
+    </section>
+
+    <!-- grupmoshat -->
+    <section class="frost map-panel map-ages">
+        <p class="map-label">Age groups</p>
+        {% if data %}
+            <div class="map-bars">
+                {% for a in data.ages %}<div class="map-bar" style="height: {{ a.height }}%" title="{{ a.people }} people"></div>{% endfor %}
             </div>
-            <div class="map-people-side">
-                <p class="map-label">Citizen accounts</p>
-                <span class="map-num">{{ accounts }}</span>
-                <a href="{% url 'administrimi_citizens' %}" class="map-small map-link">Open list</a>
+            <div class="map-bar-labels">
+                {% for a in data.ages %}<span>{{ a.group }}</span>{% endfor %}
             </div>
-        </section>
+        {% else %}
+            <p class="map-small">Shown after registration is connected</p>
+        {% endif %}
+    </section>
 
-        <!-- komunat me ma shume njerez -->
-        <section class="frost map-panel map-cities">
-            <p class="map-label">Top cities <span class="map-small">people counted</span></p>
-            {% if data and data.cities %}
-                {% for c in data.cities %}
-                    <div class="map-city">
-                        <span class="map-rank {% if forloop.first %}first{% elif forloop.counter < 4 %}top{% endif %}">{{ forloop.counter }}</span>
-                        <b>{{ c.city }}</b>
-                        <span class="map-track"><span class="map-fillbar {% if forloop.first %}first{% endif %}" style="width: {{ c.width }}%"></span></span>
-                        <span class="map-city-n">{{ c.people }}</span>
-                    </div>
-                {% endfor %}
-            {% else %}
-                <p class="map-small">Shown after registration is connected</p>
-            {% endif %}
-        </section>
-
-        <!-- grupmoshat -->
-        <section class="frost map-panel map-ages">
-            <p class="map-label">Age groups</p>
-            {% if data %}
-                <div class="map-bars">
-                    {% for a in data.ages %}<div class="map-bar" style="height: {{ a.height }}%" title="{{ a.people }} people"></div>{% endfor %}
+    <!-- sa jane derguar, ne proces, pa fillu -->
+    <section class="frost map-panel map-status">
+        <p class="map-label">Registration status {% if data %}<span class="map-small">{{ data.status_total }} citizens</span>{% endif %}</p>
+        {% if data %}
+            <div class="map-status-body">
+                <div class="map-donut" style="background: conic-gradient(#B58863 0 {{ data.submitted }}%, #3D4D55 {{ data.submitted }}% {{ data.progress_end }}%, #D3C3B9 {{ data.progress_end }}% 100%)">
+                    <div class="map-donut-hole"><b>{{ data.submitted }}%</b><span>submitted</span></div>
                 </div>
-                <div class="map-bar-labels">
-                    {% for a in data.ages %}<span>{{ a.group }}</span>{% endfor %}
+                <div class="map-status-rows">
+                    <div><span class="map-dot sub"></span>Submitted<b>{{ data.submitted }}%</b></div>
+                    <div><span class="map-dot pro"></span>In progress<b>{{ data.in_progress }}%</b></div>
+                    <div><span class="map-dot emp"></span>Started, empty<b>{{ data.empty }}%</b></div>
                 </div>
-            {% else %}
-                <p class="map-small">Shown after registration is connected</p>
-            {% endif %}
-        </section>
-
-        <!-- sa jane derguar, ne proces, pa fillu -->
-        <section class="frost map-panel map-status">
-            <p class="map-label">Registration status {% if data %}<span class="map-small">{{ data.status_total }} citizens</span>{% endif %}</p>
-            {% if data %}
-                <div class="map-status-body">
-                    <div class="map-donut" style="background: conic-gradient(#B58863 0 {{ data.submitted }}%, #3D4D55 {{ data.submitted }}% {{ data.progress_end }}%, #D3C3B9 {{ data.progress_end }}% 100%)">
-                        <div class="map-donut-hole"><b>{{ data.submitted }}%</b><span>submitted</span></div>
-                    </div>
-                    <div class="map-status-rows">
-                        <div><span class="map-dot sub"></span>Submitted<b>{{ data.submitted }}%</b></div>
-                        <div><span class="map-dot pro"></span>In progress<b>{{ data.in_progress }}%</b></div>
-                        <div><span class="map-dot emp"></span>Started, empty<b>{{ data.empty }}%</b></div>
-                    </div>
-                </div>
-            {% else %}
-                <p class="map-small">Shown after registration is connected</p>
-            {% endif %}
-        </section>
-    {% endif %}
+            </div>
+        {% else %}
+            <p class="map-small">Shown after registration is connected</p>
+        {% endif %}
+    </section>
 
     <!-- karta e pinit, del kur klikohet nje pin -->
     <div id="pin-card" class="frost map-pin" hidden>
@@ -127,10 +126,8 @@
         <p class="map-pin-line"><b id="pin-members"></b> members</p>
     </div>
 
-    <!-- poshte: fsheh panelet edhe legjenda -->
-    <a href="{% if panels_on %}{% querystring panels='off' %}{% else %}{% querystring panels=None %}{% endif %}" class="frost map-toggle">
-        {% if panels_on %}Hide panels{% else %}Show panels{% endif %}
-    </a>
+    <!-- poshte: fsheh panelet pa e rifresku faqen, edhe legjenda -->
+    <button type="button" id="panels-toggle" class="frost map-toggle">Hide panels</button>
     <div class="frost map-legend">
         <span><span class="map-dot sub"></span>Submitted</span>
         <span><span class="map-dot pro"></span>In progress</span>
@@ -142,11 +139,39 @@
 {% block scripts %}
 {{ data.pins|json_script:"pins-data" }}
 <script>
+    // panelet fshihen me klas, keshtu harta mbetet aty ku ishe
+    const mapPage = document.querySelector(".map-page");
+    const panelsToggle = document.getElementById("panels-toggle");
+    function setPanels(off) {
+        mapPage.classList.toggle("panels-off", off);
+        panelsToggle.textContent = off ? "Show panels" : "Hide panels";
+    }
+    // kujtohet a ishin te fshehura, edhe kur kthehesh prej faqes tjeter
+    try {
+        setPanels(sessionStorage.getItem("admin-map-panels") === "off");
+    } catch (error) {}
+    panelsToggle.addEventListener("click", function () {
+        const off = !mapPage.classList.contains("panels-off");
+        setPanels(off);
+        try {
+            sessionStorage.setItem("admin-map-panels", off ? "off" : "on");
+        } catch (error) {}
+    });
+
     // harta satelit e Kosoves me pinat e regjistrimeve
-    function initAdminMap() {
+    async function initAdminMap() {
+               // harta hapet aty ku e le heren e fundit, perndryshe krejt Kosova
+        let start = { center: { lat: 42.6026, lng: 20.9030 }, zoom: 9 };
+        try {
+            const saved = JSON.parse(sessionStorage.getItem("admin-map-view"));
+            if (saved) {
+                start = saved;
+            }
+        } catch (error) {}
+
         const map = new google.maps.Map(document.getElementById("admin-map"), {
-            center: { lat: 42.6026, lng: 20.9030 },
-            zoom: 9,
+            center: start.center,
+            zoom: start.zoom,
             mapTypeId: "satellite",
             mapTypeControl: false,
             streetViewControl: false,
@@ -154,11 +179,36 @@
             zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM },
         });
 
+        
+
+                // sa her ndalet harta, ruhet vendi edhe zoom-i
+        map.addListener("idle", function () {
+            const c = map.getCenter();
+            try {
+                sessionStorage.setItem("admin-map-view", JSON.stringify({
+                    center: { lat: c.lat(), lng: c.lng() },
+                    zoom: map.getZoom(),
+                }));
+            } catch (error) {}
+        });
+
+
         // ngjyra e pinit sipas gjendjes, njejt si legjenda
         const colors = { submitted: "#B58863", progress: "#3D4D55", empty: "#FFFFFF" };
         const labels = { submitted: "Submitted", progress: "In progress", empty: "Started, empty" };
         const pins = JSON.parse(document.getElementById("pins-data").textContent) || [];
         const card = document.getElementById("pin-card");
+
+        // karta e pinit, e perdorin edhe klikimi edhe kerkimi
+        // textContent e jo innerHTML, qe teksti i qytetarit mos me u lexu si kod
+        function showCard(pin) {
+            document.getElementById("pin-ref").textContent = pin.ref;
+            document.getElementById("pin-status").textContent = labels[pin.kind];
+            document.getElementById("pin-address").textContent = pin.address + (pin.municipality ? ", " + pin.municipality : "");
+            document.getElementById("pin-by").textContent = pin.added_by;
+            document.getElementById("pin-members").textContent = pin.members;
+            card.hidden = false;
+        }
 
         pins.forEach(function (pin) {
             const marker = new google.maps.Marker({
@@ -173,22 +223,112 @@
                     strokeWeight: 2,
                 },
             });
-            // textContent e jo innerHTML, qe teksti i qytetarit mos me u lexu si kod
             marker.addListener("click", function () {
-                document.getElementById("pin-ref").textContent = pin.ref;
-                document.getElementById("pin-status").textContent = labels[pin.kind];
-                document.getElementById("pin-address").textContent = pin.address + (pin.municipality ? ", " + pin.municipality : "");
-                document.getElementById("pin-by").textContent = pin.added_by;
-                document.getElementById("pin-members").textContent = pin.members;
-                card.hidden = false;
+                showCard(pin);
             });
         });
 
         document.getElementById("pin-close").addEventListener("click", function () {
             card.hidden = true;
         });
+
+        // kerkimi: nje liste, njerezit nalt edhe adresat prej google poshte
+        const { AutocompleteSuggestion, AutocompleteSessionToken } = await google.maps.importLibrary("places");
+        const input = document.getElementById("map-search-input");
+        const results = document.getElementById("people-results");
+        // kufijt e Kosoves, sugjerimet e adresave veq brenda tyne
+        const kosovo = { south: 41.85, west: 20.01, north: 43.27, east: 21.80 };
+        let token = new AutocompleteSessionToken();
+        let timer = null;
+
+        // nje rresht ne liste; mousedown qe mos me u mbyll lista para klikimit
+        function addRow(title, detail, isPlace, onPick) {
+            const row = document.createElement("button");
+            row.type = "button";
+            row.className = isPlace ? "map-person place" : "map-person";
+            const name = document.createElement("b");
+            name.textContent = title;
+            const info = document.createElement("span");
+            info.textContent = detail;
+            row.append(name, info);
+            row.addEventListener("mousedown", function (event) {
+                event.preventDefault();
+                results.hidden = true;
+                onPick();
+            });
+            results.appendChild(row);
+        }
+
+        async function fillResults(text) {
+            results.innerHTML = "";
+            if (text.length < 3) {
+                results.hidden = true;
+                return;
+            }
+
+            // njerezit: me numer personal ose email
+            const lower = text.toLowerCase();
+            pins.filter(function (p) {
+                return p.personal_id.includes(lower) || p.email.toLowerCase().includes(lower);
+            }).slice(0, 5).forEach(function (pin) {
+                addRow(pin.added_by, (pin.personal_id || pin.email) + " · " + pin.ref, false, function () {
+                    map.panTo({ lat: pin.lat, lng: pin.lng });
+                    map.setZoom(18);
+                    showCard(pin);
+                });
+            });
+            results.hidden = results.children.length === 0;
+
+            // adresat prej google
+            try {
+                const answer = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
+                    input: text,
+                    locationRestriction: kosovo,
+                    sessionToken: token,
+                });
+                // nese teksti ndryshoi ndermjet, kjo pergjigje sma vlen
+                if (input.value.trim() !== text) {
+                    return;
+                }
+                answer.suggestions.slice(0, 5).forEach(function (s) {
+                    const p = s.placePrediction;
+                    if (!p) {
+                        return;
+                    }
+                    const title = p.mainText ? p.mainText.text : p.text.text;
+                    const detail = p.secondaryText ? p.secondaryText.text : "";
+                    addRow(title, detail, true, async function () {
+                        const place = p.toPlace();
+                        await place.fetchFields({ fields: ["location", "viewport"] });
+                        if (place.viewport) {
+                            map.fitBounds(place.viewport);
+                        } else {
+                            map.setCenter(place.location);
+                            map.setZoom(17);
+                        }
+                        // kerkim i ri, token i ri
+                        token = new AutocompleteSessionToken();
+                    });
+                });
+            } catch (error) {
+                // adresat nuk erdhen, njerezit prap dalin
+            }
+            results.hidden = results.children.length === 0;
+        }
+
+        // pritet pak mbas shtypjes, qe mos me pyet google per cdo shkronje
+        input.addEventListener("input", function () {
+            clearTimeout(timer);
+            const text = input.value.trim();
+            timer = setTimeout(function () {
+                fillResults(text);
+            }, 300);
+        });
+        input.addEventListener("blur", function () {
+            results.hidden = true;
+        });
     }
 </script>
 <!-- celesi vjen prej .env permes view, kurre direkt ne kod -->
-<script async src="https://maps.googleapis.com/maps/api/js?key={{ maps_key }}&callback=initAdminMap"></script>
+<script async src="https://maps.googleapis.com/maps/api/js?key={{ maps_key }}&loading=async&callback=initAdminMap"></script>
 {% endblock %}

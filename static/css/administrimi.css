@@ -2910,3 +2910,63 @@ s {
     line-height: 1.5;
     color: #3D4D55;
 }
+
+
+
+
+/* butoni i paneleve, tash osht button e jo link */
+button.map-toggle {
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    color: #fff;
+}
+
+/* kur panelet jane te fshehura */
+.map-page.panels-off .map-panel {
+    display: none;
+}
+
+
+/* lista e njerezve nen kerkim */
+.map-people-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 6px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.map-person {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.map-person:hover {
+    background: rgba(255, 255, 255, .1);
+}
+
+.map-person span {
+    color: #c9c2bd;
+    font-family: monospace;
+}
+
+
+/* adresat ne liste me font normal, jo si numrat */
+.map-person.place span {
+    font-family: inherit;
+}
