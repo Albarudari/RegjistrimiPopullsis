@@ -2,6 +2,7 @@ from django.contrib.auth import login as auth_login
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
+from django.db import transaction
 from django.shortcuts import redirect, render
 
 from .forms import LoginForm, SignUpForm
@@ -20,13 +21,16 @@ def signup(request):
         return redirect("after_login")
 
     if request.method == "POST":
-        form = SignUpForm(request.POST)
+        # request.FILES: fotot e dokumenteve
+        form = SignUpForm(request.POST, request.FILES)
         if form.is_valid():
-            user = form.save()
+            # useri edhe dokumentet ruhen bashke, ose asnjena
+            with transaction.atomic():
+                user = form.save()
 
-            # krejt qe bojn sign up jon CITIZEN, adminat i bojm vet
-            citizen_group, _ = Group.objects.get_or_create(name=CITIZEN)
-            user.groups.add(citizen_group)
+                # krejt qe bojn sign up jon CITIZEN, adminat i bojm vet
+                citizen_group, _ = Group.objects.get_or_create(name=CITIZEN)
+                user.groups.add(citizen_group)
 
             auth_login(request, user)
             return redirect("after_login")

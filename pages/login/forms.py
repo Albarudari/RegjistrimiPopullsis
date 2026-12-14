@@ -1,9 +1,33 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
 from django.utils import timezone
 
-from .models import User
+from .models import IdentityDocument, User
 from .validators import normalize_phone, validate_name
+
+
+# dokumentet: veq foto ose pdf, deri 5 MB
+MAX_FILE_SIZE = 5 * 1024 * 1024
+
+
+def validate_file_size(file):
+    if file.size > MAX_FILE_SIZE:
+        raise ValidationError("The file is too large. The maximum size is 5 MB.")
+
+
+def document_field():
+    return forms.FileField(
+        required=False,
+        validators=[FileExtensionValidator(["jpg", "jpeg", "png", "pdf"]), validate_file_size],
+        widget=forms.FileInput(attrs={"accept": ".jpg,.jpeg,.png,.pdf", "class": "upload-input"}),
+    )
+
+
+# cilat foto i duhen secilit
+KOSOVO_DOCUMENTS = [IdentityDocument.ID_FRONT, IdentityDocument.ID_BACK, IdentityDocument.ID_SELFIE]
+FOREIGN_DOCUMENTS = [IdentityDocument.PASSPORT, IdentityDocument.PASSPORT_SELFIE]
 
 
 class SignUpForm(UserCreationForm):
@@ -14,6 +38,13 @@ class SignUpForm(UserCreationForm):
 
 
     declaration = forms.BooleanField(required=True)
+
+    # dokumentet e identitetit (emrat jon te njejt si llojet te IdentityDocument)
+    id_front = document_field()
+    id_back = document_field()
+    id_selfie = document_field()
+    passport = document_field()
+    passport_selfie = document_field()
 
     class Meta(UserCreationForm.Meta):
         model = User
@@ -92,6 +123,15 @@ class SignUpForm(UserCreationForm):
                 data["personal_id"] = None
 
 
+        # fotot e duhura sipas shtetesise, te tjerat hiqen
+        needed = KOSOVO_DOCUMENTS if citizenship_type == User.KOSOVO else FOREIGN_DOCUMENTS
+        for name in KOSOVO_DOCUMENTS + FOREIGN_DOCUMENTS:
+            if name in needed:
+                if not data.get(name) and name not in self.errors:
+                    self.add_error(name, "Please upload this photo.")
+            else:
+                data[name] = None
+
         return data
 
     def save(self, commit=True):
@@ -99,7 +139,15 @@ class SignUpForm(UserCreationForm):
         user.declaration_accepted_at = timezone.now()
         if commit:
             user.save()
+            self.save_documents(user)
         return user
+
+    def save_documents(self, user):
+        # qdo foto ruhet si IdentityDocument i lidhur me userin
+        for name in KOSOVO_DOCUMENTS + FOREIGN_DOCUMENTS:
+            file = self.cleaned_data.get(name)
+            if file:
+                IdentityDocument.objects.create(user=user, kind=name, file=file)
 
 
 class LoginForm(AuthenticationForm):

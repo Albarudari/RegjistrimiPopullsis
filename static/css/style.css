@@ -1443,3 +1443,122 @@ button.login-btn {
     color: #e6b07c;
     font-weight: 600;
 }
+
+/* sign up: ngarkimi i dokumenteve te identitetit */
+.upload-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+}
+
+.upload-grid.two {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.wizard-card .upload-field {
+    margin-bottom: 0;
+}
+
+.wizard-card .upload-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    height: 100%;
+    margin: 0;
+    padding: 22px 14px;
+    border: 2px dashed #c9b8ac;
+    border-radius: 12px;
+    background-color: #fbf8f6;
+    text-align: center;
+    cursor: pointer;
+}
+
+.wizard-card .upload-tile:hover {
+    border-color: #b58863;
+}
+
+/* inputi i vertete fshihet, klikohet kutia */
+.upload-tile input[type="file"] {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.upload-tile:has(input:focus-visible) {
+    outline: 2px solid #b58863;
+    outline-offset: 2px;
+}
+
+.upload-icon {
+    width: 56px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background-color: #efe9e4;
+    color: #a79e9c;
+}
+
+.upload-tile strong {
+    color: #10232a;
+    font-size: 15px;
+}
+
+.upload-name {
+    color: #3d4d55;
+    font-size: 13px;
+    word-break: break-all;
+}
+
+.upload-btn {
+    margin-top: 6px;
+    padding: 7px 14px;
+    border: 1px solid #10232a;
+    border-radius: 8px;
+    color: #10232a;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+/* kur foto osht zgjedh */
+.wizard-card .upload-tile.done {
+    border-style: solid;
+    border-color: #b58863;
+    background-color: #ffffff;
+}
+
+.upload-tile.done .upload-icon {
+    color: #b58863;
+}
+
+.upload-tile.done .upload-btn {
+    background-color: #b58863;
+    border-color: #b58863;
+    color: #ffffff;
+}
+
+/* kuti me gabim */
+.wizard-card .has-error .upload-tile {
+    border-color: #C0392B;
+}
+
+.upload-note {
+    margin-top: 30px;
+    padding: 12px 16px;
+    border-left: 4px solid #b58863;
+    border-radius: 8px;
+    background-color: #f7f3f0;
+    color: #3d4d55;
+    font-size: 13px;
+}
+
+@media (max-width: 860px) {
+    .upload-grid,
+    .upload-grid.two {
+        grid-template-columns: 1fr;
+    }
+}
