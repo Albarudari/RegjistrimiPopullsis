@@ -10,7 +10,7 @@
     </a>
 
     <ul class="nav-links">
-        {% if is_team %}
+               {% if is_team %}
             <!-- admini ose supervizori, url_name e merr faqen qe osht hap -->
             {% with page=request.resolver_match.url_name %}
             <li>
@@ -29,15 +29,24 @@
                     {% if open_help %}<span class="nav-count">{{ open_help }}</span>{% endif %}
                 </a>
             </li>
-
             {% if is_supervisor %}
-             <li>
+                <!-- keto faqe veq per supervizoret -->
+                <li>
                     <a href="{% url 'administrimi_census' %}"
                        class="{% if 'administrimi_census' in page %}active{% endif %}">Census period</a>
-            </li>
+                </li>
+                <li>
+                    <a href="{% url 'administrimi_flagged' %}"
+                       class="{% if 'administrimi_flag' in page %}active{% endif %}">
+                        Flagged
+                        {% if waiting_flags %}<span class="nav-count">{{ waiting_flags }}</span>{% endif %}
+                    </a>
+                </li>
+                <li>
+                    <a href="{% url 'administrimi_staff' %}"
+                       class="{% if 'administrimi_staff' in page %}active{% endif %}">Staff</a>
+                </li>
             {% endif %}
-
-            <!-- Statistics, Flagged, Staff i shtojm kur te i bejm faqet -->
             {% if is_citizen %}
                 <li>
                     <a href="{% url 'regjistrimi_home' %}"

@@ -2040,3 +2040,873 @@ a.cit-row:hover {
     padding: 12px 16px;
     font-size: 13px;
 }
+
+
+
+/* ===== flags ===== */
+
+/* mesazhi kur diqka shkon mire: i vogel poshte djathtas, zhduket vet mas 4 sekondash */
+.admin-alert.success {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 50;
+    max-width: 360px;
+    margin: 0;
+    padding: 14px 18px;
+    border: 1px solid rgba(211, 195, 185, 0.22);
+    border-left: 4px solid #e3b583;
+    border-radius: 14px;
+    background: rgba(16, 35, 42, 0.92);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    color: #FFFFFF;
+    font-weight: 600;
+    animation: toast-out 0.4s ease 4s forwards;
+}
+
+@keyframes toast-out {
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+
+
+
+/* butoni flag ne liste edhe chipi kur pret */
+.flag-btn {
+    padding: 5px 12px;
+    border: 2px solid #C0392B;
+    border-radius: 10px;
+    background: #FFFFFF;
+    color: #C0392B;
+    font-size: 12px;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.flag-chip {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #FBEAE8;
+    color: #C0392B;
+    font-size: 12px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.cit-row.flagged {
+    box-shadow: inset 4px 0 0 #C0392B;
+}
+
+/* paneli anash */
+.flag-shade {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(1, 14, 26, 0.55);
+}
+
+.flag-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 41;
+    width: 620px;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 28px 32px;
+    overflow-y: auto;
+    background: #F7F3F0;
+    box-shadow: -12px 0 30px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.flag-panel-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.flag-panel h2 {
+    margin: 0;
+    font-family: "Lora", serif;
+    font-size: 26px;
+    color: #10232A;
+}
+
+.flag-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border: 1px solid #D3C3B9;
+    border-radius: 12px;
+    background: #FFFFFF;
+    color: #10232A;
+    font-size: 22px;
+    text-decoration: none;
+}
+
+.flag-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #D3C3B9;
+    font-size: 14px;
+    color: #3D4D55;
+}
+
+.flag-form {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.flag-desc {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #10232A;
+}
+
+.flag-desc small {
+    font-weight: normal;
+    color: #3D4D55;
+}
+
+.flag-desc textarea {
+    flex: 1;
+    min-height: 260px;
+    padding: 12px 14px;
+    border: 1px solid #D3C3B9;
+    border-radius: 12px;
+    background: #FFFFFF;
+    font: inherit;
+    font-weight: normal;
+    font-size: 14px;
+    line-height: 1.6;
+    resize: vertical;
+}
+
+/* faqja Flagged: lista majtas, flagu djathtas */
+.flag-layout {
+    display: grid;
+    grid-template-columns: 540px 1fr;
+    gap: 20px;
+    align-items: start;
+}
+
+.flag-list,
+.flag-open {
+    padding: 0;
+    overflow: hidden;
+}
+
+.flag-counts {
+    display: flex;
+    gap: 18px;
+    padding: 16px 18px 14px;
+    border-bottom: 1px solid #D3C3B9;
+}
+
+.flag-counts > div {
+    flex: 1;
+}
+
+.flag-counts .line {
+    width: 1px;
+    background: #D3C3B9;
+}
+
+.flag-counts b {
+    font-size: 28px;
+    color: #10232A;
+}
+
+.flag-counts b.red {
+    color: #C0392B;
+}
+
+.flag-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 18px;
+    border-bottom: 1px solid #D3C3B9;
+}
+
+.flag-filter-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.flag-filter-row .census-filter-label {
+    width: 60px;
+    flex-shrink: 0;
+    padding-top: 12px;
+}
+
+/* nderprerse si te Show: shirit bezh, opsioni i zgjedhur navy */
+.seg {
+    flex: 1;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 12px;
+    background: #EFE9E4;
+}
+
+.seg-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.seg a {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    height: 32px;
+    border-radius: 9px;
+    color: #10232A;
+    font-size: 12px;
+    font-weight: bold;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.seg a.on {
+    background: #10232A;
+    color: #FFFFFF;
+}
+
+.flag-rows {
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.flag-row {
+    display: grid;
+    grid-template-columns: 12px 1fr auto;
+    gap: 12px;
+    padding: 13px 18px;
+    border-bottom: 1px solid #EFE9E4;
+    color: #10232A;
+    text-decoration: none;
+}
+
+.flag-row:hover,
+.flag-row.active {
+    background: #F7F3F0;
+}
+
+.flag-row.active {
+    box-shadow: inset 4px 0 0 #C0392B;
+}
+
+.flag-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    font-size: 13px;
+}
+
+.flag-row-main small {
+    color: #3D4D55;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.flag-row-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    font-size: 11px;
+    color: #3D4D55;
+}
+
+.flag-dot {
+    width: 10px;
+    height: 10px;
+    margin-top: 4px;
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+.flag-dot.waiting { background: #C0392B; }
+.flag-dot.cleared { background: #FFFFFF; border: 2px solid #A79E9C; }
+.flag-dot.action { background: #10232A; }
+
+.flag-waiting { background: #FBEAE8; color: #C0392B; }
+.flag-cleared { background: #FFFFFF; color: #3D4D55; border: 1px solid #D3C3B9; }
+.flag-action { background: #10232A; color: #FFFFFF; }
+
+.flag-none {
+    margin: 14px 18px;
+}
+
+/* flagu i hapur djathtas */
+.flag-open {
+    padding: 26px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.flag-open-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.flag-open-top h2 {
+    margin: 0;
+    font-size: 24px;
+    color: #10232A;
+}
+
+.flag-open-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #D3C3B9;
+    font-size: 14px;
+    color: #3D4D55;
+}
+
+.flag-reason {
+    padding: 2px 9px;
+    border: 1px solid #D3C3B9;
+    border-radius: 999px;
+    background: #FFFFFF;
+    color: #10232A;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.flag-open-who {
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    font-size: 13px;
+    text-align: right;
+}
+
+.flag-open-who b {
+    color: #10232A;
+}
+
+.flag-body {
+    max-width: 720px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #10232A;
+}
+
+.flag-body p {
+    margin: 0 0 14px;
+}
+
+.flag-review {
+    padding-top: 14px;
+    border-top: 1px solid #D3C3B9;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.flag-review p {
+    margin: 0 0 8px;
+}
+
+.flag-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.flag-actions .spacer {
+    flex: 1;
+}
+
+/* pergjigja e raportit, si reply ne email */
+.flag-actions {
+    flex-wrap: wrap;
+}
+
+.flag-reply-wrap summary {
+    list-style: none;
+}
+
+.flag-reply-wrap summary::-webkit-details-marker {
+    display: none;
+}
+
+/* kur hapet, butoni fshihet edhe pergjigja e merr krejt gjeresine */
+.flag-reply-wrap[open] {
+    flex-basis: 100%;
+}
+
+.flag-reply-wrap[open] summary {
+    display: none;
+}
+
+.flag-reply {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px;
+    border: 1px solid #D3C3B9;
+    border-radius: 16px;
+    background: #F7F3F0;
+}
+
+.flag-reply-head {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #D3C3B9;
+    font-size: 14px;
+    color: #3D4D55;
+}
+
+.flag-reply-head b {
+    color: #10232A;
+}
+
+.flag-reply-outcome {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.flag-reply-outcome .census-filter-label {
+    padding-top: 8px;
+    flex-shrink: 0;
+}
+
+.flag-reply textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 170px;
+    padding: 14px 16px;
+    border: 1px solid #D3C3B9;
+    border-radius: 12px;
+    background: #FFFFFF;
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.6;
+    resize: vertical;
+}
+
+.flag-reply-foot {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.flag-reply-foot .muted {
+    margin-left: auto;
+    font-size: 13px;
+}
+
+
+
+
+
+/* navbari i ekipit ka ma shume linqe, i mbajme ne nje rresht */
+.admin-body .nav-links {
+    flex-wrap: nowrap;
+    gap: 4px;
+}
+
+.admin-body .nav-links a {
+    white-space: nowrap;
+    padding-left: 14px;
+    padding-right: 14px;
+}
+
+.admin-body .nav-count {
+    margin-left: 6px;
+}
+
+
+
+
+
+/* ===== rreshti i hapur i Citizens, pa kutia ===== */
+.cit-ref {
+    padding-bottom: 6px;
+    font-size: 12px;
+    color: #A79E9C;
+}
+
+.cit-tabs .spacer {
+    flex: 1;
+}
+
+.cit-tab-body {
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.info-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* titulli majtas, te dhenat ne dy kolona */
+.info-section {
+    display: grid;
+    grid-template-columns: 170px repeat(2, minmax(0, 1fr));
+    column-gap: 48px;
+    row-gap: 2px;
+    padding: 8px 20px;
+    border-radius: 14px;
+    background: #F7F3F0;
+}
+
+.info-section .kpi-label {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    padding-top: 9px;
+}
+
+.info-pair {
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr);
+    gap: 12px;
+    padding: 7px 0;
+    font-size: 14px;
+}
+
+.info-pair span:first-child {
+    color: #3D4D55;
+}
+
+.member-table {
+    border: 1px solid #D3C3B9;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.member-row {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 0.5fr 0.6fr 1.2fr;
+    padding: 8px 12px;
+    border-top: 1px solid #EFE9E4;
+    font-size: 13px;
+}
+
+.member-head {
+    border-top: none;
+    background: #EFE9E4;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #3D4D55;
+}
+
+.hist-row {
+    display: grid;
+    grid-template-columns: 90px 1fr 180px;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 10px;
+    border-bottom: 1px solid #EFE9E4;
+    font-size: 13px;
+}
+
+.hist-row.red {
+    box-shadow: inset 3px 0 0 #C0392B;
+}
+
+.hist-row span:last-child,
+.edit-row span:last-child {
+    text-align: right;
+}
+
+.edit-row {
+    display: grid;
+    grid-template-columns: 130px 1fr 1.6fr 160px;
+    gap: 12px;
+    align-items: center;
+    padding: 9px 12px;
+    border-bottom: 1px solid #EFE9E4;
+    background: #F7F3F0;
+    box-shadow: inset 3px 0 0 #B58863;
+    font-size: 13px;
+}
+
+s {
+    color: #A79E9C;
+}
+
+/* kutia me pyetje qe hapet nalt, kur butoni osht poshte */
+.box-up {
+    top: auto;
+    bottom: 48px;
+}
+
+/* paneli i ndryshimit */
+.edit-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 18px;
+}
+
+.edit-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #10232A;
+}
+
+.edit-grid input {
+    padding: 10px 12px;
+    border: 1px solid #D3C3B9;
+    border-radius: 10px;
+    background: #FFFFFF;
+    font: inherit;
+    font-weight: normal;
+}
+
+/* veprimet shtese te raporti i flagut */
+.flag-reply-extra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    font-size: 14px;
+    color: #10232A;
+}
+
+.flag-reply-extra label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+
+/* ===== faqja Staff ===== */
+.staff-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 18px;
+    align-items: start;
+    margin-top: 16px;
+}
+
+.staff-list {
+    padding: 0;
+}
+
+.staff-row {
+    display: grid;
+    grid-template-columns: 1.5fr 1.6fr 1fr 1fr 1.2fr 170px;
+    gap: 10px;
+    align-items: center;
+    padding: 12px 18px;
+    border-bottom: 1px solid #EFE9E4;
+    font-size: 14px;
+}
+
+.staff-head {
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #3D4D55;
+    border-bottom: 1px solid #D3C3B9;
+}
+
+.staff-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #10232A;
+}
+
+.staff-av {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #D3C3B9;
+    color: #10232A;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.staff-av.supervisor,
+.staff-av.main {
+    background: #3D4D55;
+    color: #FFFFFF;
+}
+
+.staff-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.staff-lock {
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: #EFE9E4;
+    color: #3D4D55;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.staff-menu {
+    width: 220px;
+    gap: 2px;
+    padding: 6px;
+}
+
+.staff-opt {
+    padding: 9px 10px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #10232A;
+    font: inherit;
+    font-size: 13px;
+    font-weight: bold;
+    text-align: left;
+    cursor: pointer;
+}
+
+.staff-opt:hover {
+    background: #EFE9E4;
+}
+
+.staff-opt.red {
+    color: #C0392B;
+}
+
+.staff-log {
+    padding: 18px;
+}
+
+.staff-log-row {
+    display: flex;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #EFE9E4;
+    font-size: 14px;
+}
+
+.staff-log-dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: #10232A;
+}
+
+.staff-log-dot.admin {
+    background: #B58863;
+}
+
+.staff-log-dot.off {
+    background: #A79E9C;
+}
+
+
+
+/* kolona djathtas e faqes Staff */
+.staff-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* shtimi i stafit si karte qe hapet poshte */
+.staff-add {
+    padding: 0;
+    overflow: hidden;
+}
+
+.staff-add summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 50px;
+    background: #e3b583;
+    color: #02111e;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.staff-add summary::-webkit-details-marker {
+    display: none;
+}
+
+.staff-add[open] summary {
+    background: #F7F3F0;
+    color: #10232A;
+    border-bottom: 1px solid #D3C3B9;
+}
+
+.staff-add form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+}
+
+.staff-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #10232A;
+}
+
+.staff-field input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 12px;
+    border: 1px solid #D3C3B9;
+    border-radius: 10px;
+    background: #FFFFFF;
+    font: inherit;
+    font-weight: normal;
+}
+
+.staff-note {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #3D4D55;
+}

@@ -7,6 +7,10 @@
     <h1>Citizens</h1>
 </section>
 
+{% for m in messages %}
+    <p class="admin-alert {{ m.tags }}">{{ m }}</p>
+{% endfor %}
+
 <!-- kartat me numra -->
 <div class="kpi-grid">
     <div class="kpi-card">
@@ -95,9 +99,9 @@
         {% if is_supervisor %}
             <!-- supervizori e klikon rreshtin edhe hapet poshte -->
             <a href="{% if open_person and open_person.id == person.id %}{% querystring open=None tab=None %}{% else %}{% querystring open=person.id tab=None %}{% endif %}"
-               class="cit-row {% if not person.is_active %}off{% endif %} {% if open_person and open_person.id == person.id %}open{% endif %}">
+               class="cit-row {% if not person.is_active %}off{% endif %} {% if person.id in flagged_ids %}flagged{% endif %} {% if open_person and open_person.id == person.id %}open{% endif %}">
         {% else %}
-            <div class="cit-row {% if not person.is_active %}off{% endif %}">
+            <div class="cit-row {% if not person.is_active %}off{% endif %} {% if person.id in flagged_ids %}flagged{% endif %}">
         {% endif %}
 
             <b>{{ person.get_full_name|default:"(no name)" }}</b>
@@ -123,7 +127,7 @@
                 <span class="mono masked">•••••••{{ person.phone_number|slice:"-3:" }}</span>
             {% endif %}
 
-                        <!-- veq 1 rol, ma i nalti: main > supervisor > admin > citizen -->
+            <!-- veq 1 rol, ma i nalti: main > supervisor > admin > citizen -->
             <span>
                 {% if person.is_superuser %}
                     <span class="role-chip role-main">Main supervisor</span>
@@ -136,7 +140,6 @@
                 {% endif %}
             </span>
 
-            
             <span>{% if person.citizenship_type == "foreign" %}Foreign{% else %}Kosovo{% endif %}</span>
             <span>{{ person.date_joined|date:"d.m.Y" }}</span>
 
@@ -144,8 +147,12 @@
                 <span class="cit-arrow">{% if open_person and open_person.id == person.id %}▴{% else %}▾{% endif %}</span>
             </a>
             {% else %}
-                <!-- flag vjen n'hapin e flagave -->
-                <button type="button" class="btn-danger small" disabled>Flag</button>
+                <!-- flag hap panelin anash, ose tregon qe po pret supervizorin -->
+                {% if person.id in flagged_ids %}
+                    <span class="flag-chip" title="Waiting for a supervisor">Flagged</span>
+                {% elif person.id != user.id %}
+                    <a href="{% querystring flag=person.id help=None %}" class="flag-btn">Flag</a>
+                {% endif %}
             </div>
             {% endif %}
 
@@ -171,4 +178,15 @@
     </nav>
     {% endif %}
 </section>
+
+<!-- paneli i flagut hapet me ?flag= ne URL -->
+{% if flag_person %}
+    {% include "administrimi/flag_panel.html" %}
+{% endif %}
+
+<!-- paneli i ndryshimit, veq supervisor -->
+{% if edit_person %}
+    {% include "administrimi/edit_panel.html" %}
+{% endif %}
+
 {% endblock %}

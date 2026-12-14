@@ -1,0 +1,133 @@
+{% extends "administrimi/base_admin.html" %}
+
+{% block title %}Staff{% endblock %}
+
+{% block content %}
+<section class="admin-head">
+    <h1>Staff</h1>
+</section>
+
+{% for m in messages %}
+    <p class="admin-alert {{ m.tags }}">{{ m }}</p>
+{% endfor %}
+
+<!-- kartat me numra -->
+<div class="kpi-grid">
+    <div class="kpi-card"><span class="kpi-label">Admins</span><span class="kpi-number">{{ stats.admins }}</span></div>
+    <div class="kpi-card"><span class="kpi-label">Supervisors</span><span class="kpi-number">{{ stats.supervisors }}</span></div>
+    <div class="kpi-card">
+        <span class="kpi-label">Handled this week</span>
+        <div class="kpi-split">
+            <div><div class="kpi-number">{{ stats.help_week }}</div><span class="kpi-small">help requests</span></div>
+            <span class="line"></span>
+            <div><div class="kpi-number">{{ stats.flags_week }}</div><span class="kpi-small">flags</span></div>
+        </div>
+    </div>
+    <div class="kpi-card">
+        <span class="kpi-label">Pending</span>
+        <div class="kpi-split">
+            <div><div class="kpi-number">{{ stats.help_open }}</div><span class="kpi-small">help requests</span></div>
+            <span class="line"></span>
+            <div><div class="kpi-number">{{ stats.flags_open }}</div><span class="kpi-small">flags</span></div>
+        </div>
+    </div>
+</div>
+
+<div class="staff-layout">
+    <section class="panel staff-list">
+        <div class="staff-row staff-head">
+            <span>Name</span><span>Email</span><span>Role</span><span>Last login</span><span>Handled</span><span></span>
+        </div>
+        {% for r in staff %}
+            {% with p=r.person %}
+            <div class="staff-row">
+                <span class="staff-name">
+                    <span class="staff-av {{ r.role }}">{{ p.first_name|slice:":1" }}{{ p.last_name|slice:":1" }}</span>
+                    <b>{{ p.get_full_name|default:p.email }}</b>
+                </span>
+                <span class="cut muted">{{ p.email }}</span>
+                <span>
+                    {% if r.role == "main" %}<span class="role-chip role-main">Main supervisor</span>
+                    {% elif r.role == "supervisor" %}<span class="role-chip role-supervisor">Supervisor</span>
+                    {% else %}<span class="role-chip role-admin">Admin</span>{% endif %}
+                </span>
+                <span class="muted">{% if p.last_login %}{{ p.last_login|timesince }} ago{% else %}Never{% endif %}</span>
+                <span class="muted">{{ p.answered }} requests · {{ p.resolved }} flags</span>
+                <span class="staff-actions">
+                    {% if r.role == "main" %}
+                        <span class="staff-lock">Protected</span>
+                    {% elif p.id == user.id %}
+                        <span class="staff-lock">You</span>
+                    {% elif r.role == "supervisor" and not can_make_sup %}
+                        <span class="staff-lock">Main supervisor only</span>
+                    {% else %}
+                        <details class="census-confirm">
+                            <summary class="admin-btn small ghost">Role ▾</summary>
+                            <form method="post" action="{% url 'administrimi_staff_action' %}" class="census-box staff-menu">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="role">
+                                <input type="hidden" name="person" value="{{ p.id }}">
+                                <button type="submit" name="role" value="admin" class="staff-opt">Admin{% if r.role == "admin" %} ✓{% endif %}</button>
+                                {% if can_make_sup %}
+                                    <button type="submit" name="role" value="supervisor" class="staff-opt">Supervisor{% if r.role == "supervisor" %} ✓{% endif %}</button>
+                                {% endif %}
+                                <button type="submit" name="role" value="citizen" class="staff-opt red"
+                                        onclick="return confirm('Remove this person from staff? They keep their citizen account.')">Remove from staff</button>
+                            </form>
+                        </details>
+                    {% endif %}
+                </span>
+            </div>
+            {% endwith %}
+        {% endfor %}
+    </section>
+
+    <aside class="staff-side">
+        <!-- roli i jepet nje llogarie qe ekziston, stafi nuk regjistrohet vet -->
+        <details class="panel staff-add">
+            <summary>+ Add staff member</summary>
+            <form method="post" action="{% url 'administrimi_staff_action' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add">
+                <label class="staff-field">
+                    <span>Account</span>
+                    <input type="text" name="find" placeholder="Personal number or email" required>
+                </label>
+                <div class="staff-field">
+                    <span>Role</span>
+                    <div class="opts">
+                        <label class="opt"><input type="radio" name="role" value="admin" checked><span>Admin</span></label>
+                        {% if can_make_sup %}
+                            <label class="opt"><input type="radio" name="role" value="supervisor"><span>Supervisor</span></label>
+                        {% endif %}
+                    </div>
+                </div>
+                <p class="staff-note">They keep their citizen account and also get the staff pages.</p>
+                <div class="census-box-buttons">
+                    <button type="submit" class="admin-btn">Give role</button>
+                    <a href="{% url 'administrimi_staff' %}" class="admin-link">Cancel</a>
+                </div>
+            </form>
+        </details>
+
+        <!-- historia e roleve -->
+        <section class="panel staff-log">
+            <p class="kpi-label">Staff changes</p>
+            {% for c in log %}
+                <div class="staff-log-row">
+                    <span class="staff-log-dot {% if c.after == 'Citizen' %}off{% elif c.after == 'Admin' %}admin{% endif %}"></span>
+                    <div>
+                        <div>
+                            {% firstof c.account.get_full_name c.account.email %}
+                            {% if c.after == "Citizen" %}lost the {{ c.before }} role{% else %}was made {{ c.after }}{% endif %}
+                        </div>
+                        <small class="muted">{% firstof c.changed_by.get_full_name c.changed_by.email "—" %} · {{ c.created_at|date:"d.m.Y H:i" }}</small>
+                    </div>
+                </div>
+            {% empty %}
+                <p class="muted">No changes yet.</p>
+            {% endfor %}
+        </section>
+    </aside>
+</div>
+{% endblock %}

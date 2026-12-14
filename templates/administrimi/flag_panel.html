@@ -1,0 +1,46 @@
+<!-- paneli per flag, hapet me ?flag= ne URL -->
+<a href="{% querystring flag=None help=None %}" class="flag-shade" aria-label="Close"></a>
+<aside class="flag-panel" aria-label="Flag account">
+    <div class="flag-panel-top">
+        <h2>Flag {{ flag_person.get_full_name|default:flag_person.email }}</h2>
+        <a href="{% querystring flag=None help=None %}" class="flag-close" aria-label="Close">×</a>
+    </div>
+
+    <!-- numrat e fshehur per adminat njejt si ne liste -->
+    <div class="flag-meta">
+        {% if is_supervisor %}
+            <span class="mono">{{ flag_person.personal_id|default:flag_person.passport_number|default:"—" }}</span>
+        {% elif flag_person.personal_id %}
+            <span class="mono">•••••••{{ flag_person.personal_id|slice:"-3:" }}</span>
+        {% elif flag_person.passport_number %}
+            <span class="mono">•••••{{ flag_person.passport_number|slice:"-3:" }}</span>
+        {% endif %}
+        <span>{{ flag_person.email }}</span>
+        <span>{% if flag_person.citizenship_type == "foreign" %}Foreign{% else %}Kosovo{% endif %}</span>
+        <span>Joined {{ flag_person.date_joined|date:"d.m.Y" }}</span>
+    </div>
+
+    <form method="post" action="{% url 'administrimi_flag' %}" class="flag-form">
+        {% csrf_token %}
+        <input type="hidden" name="account" value="{{ flag_person.id }}">
+        {% if flag_help %}<input type="hidden" name="help" value="{{ flag_help }}">{% endif %}
+
+        <p class="kpi-label">Reason</p>
+        <div class="opts">
+            {% for value, label in flag_reasons %}
+                <label class="opt"><input type="radio" name="reason" value="{{ value }}" required {% if forloop.first %}checked{% endif %}><span>{{ label }}</span></label>
+            {% endfor %}
+        </div>
+
+        <label class="flag-desc">
+            <span>Describe the problem</span>
+            <small>This info will be sent directly to the supervisors for review</small>
+            <textarea name="description" required maxlength="3000" placeholder="This account has been flagged because two accounts were found under the same name with the same personal number and phone number. Describe what you noticed, where you noticed it, and what should be checked."></textarea>
+        </label>
+
+        <div class="census-box-buttons">
+            <button type="submit" class="btn-red">Flag account</button>
+            <a href="{% querystring flag=None help=None %}" class="admin-link">Cancel</a>
+        </div>
+    </form>
+</aside>

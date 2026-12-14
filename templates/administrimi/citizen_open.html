@@ -1,63 +1,146 @@
 <!-- rreshti i hapur i supervizorit, me tabs -->
 <div class="cit-open">
     <div class="cit-tabs">
-        <a href="{% querystring tab='account' %}" class="{% if tab == 'account' %}on{% endif %}">Account</a>
-        <a href="{% querystring tab='household' %}" class="{% if tab == 'household' %}on{% endif %}">Household</a>
-        <a href="{% querystring tab='history' %}" class="{% if tab == 'history' %}on{% endif %}">History</a>
+        {% for key, label in open_tabs %}
+            <a href="{% querystring tab=key %}" class="{% if tab == key %}on{% endif %}">
+                {{ label }}{% if key == "edits" and details.edits %} ({{ details.edits|length }}){% endif %}
+            </a>
+        {% endfor %}
+        <span class="spacer"></span>
+        {% if details.household %}<span class="cit-ref mono">{{ details.household.ref }}</span>{% endif %}
     </div>
 
     <div class="cit-tab-body">
-    {% if tab == "account" %}
-        <div class="cit-boxes">
-            <div class="cit-box navy">
-                <p class="kpi-label">Identity</p>
-                <div class="cit-line"><span>Type</span><span>{% if open_person.citizenship_type == "foreign" %}Foreign{% else %}Kosovo{% endif %}</span></div>
-                <div class="cit-line"><span>Personal no.</span><span class="mono">{{ open_person.personal_id|default:"—" }}</span></div>
-                <!-- keto i kan veq te huajt -->
-                {% if open_person.citizenship_type == "foreign" %}
-                    <div class="cit-line"><span>Passport</span><span class="mono">{{ open_person.passport_number|default:"—" }}</span></div>
-                    <div class="cit-line"><span>Residence permit</span><span>{{ open_person.has_residence_permit|yesno:"Yes,No" }}</span></div>
-                    <div class="cit-line"><span>Date of birth</span><span>{{ open_person.date_of_birth|date:"d.m.Y"|default:"—" }}</span></div>
-                    <div class="cit-line"><span>Citizenship</span><span>{{ open_person.citizenship.name|default:"—" }}</span></div>
-                {% endif %}
+    {% if tab == "household" %}
+        {% if details.household %}
+            <div class="info-stack">
+                <div class="info-section">
+                    <p class="kpi-label">Registration</p>
+                    <div class="info-pair"><span>Status</span><span><span class="state-chip {% if details.household.status == 'submitted' %}state-open{% else %}state-taken{% endif %}">{% if details.household.status == "submitted" %}Submitted{% else %}In progress{% endif %}</span></span></div>
+                    <div class="info-pair"><span>Reference</span><span class="mono">{{ details.household.ref }}</span></div>
+                    <div class="info-pair"><span>Submitted</span><span>{{ details.household.submitted_at|date:"d.m.Y H:i"|default:"Not yet" }}</span></div>
+                </div>
+                <div class="info-section">
+                    <p class="kpi-label">Where they live</p>
+                    <div class="info-pair"><span>Address</span><span>{{ details.household.address|default:"—" }}</span></div>
+                    <div class="info-pair"><span>Municipality</span><span>{{ details.household.municipality|default:"—" }}</span></div>
+                </div>
+                <div class="info-section">
+                    <p class="kpi-label">People</p>
+                    <div class="info-pair"><span>Members</span><span><b>{{ details.household.members|length }}</b></span></div>
+                    <div class="info-pair"><span>Adults (18 to 64)</span><span>{{ details.ages.adults }}</span></div>
+                    <div class="info-pair"><span>Under 18</span><span>{{ details.ages.children }}</span></div>
+                    <div class="info-pair"><span>65 and over</span><span>{{ details.ages.older }}</span></div>
+                    <div class="info-pair"><span>Visitors</span><span>{{ details.household.visitors }}</span></div>
+                    <div class="info-pair"><span>Members abroad</span><span>{{ details.household.members_abroad }}</span></div>
+                </div>
             </div>
-            <div class="cit-box">
-                <p class="kpi-label">Contact</p>
-                <div class="cit-line"><span>Email</span><span>{{ open_person.email }}</span></div>
-                <div class="cit-line"><span>Phone</span><span class="mono">{{ open_person.phone_number|default:"—" }}</span></div>
-            </div>
-            <div class="cit-box slate">
-                <p class="kpi-label">Account</p>
-                <div class="cit-line"><span>Status</span><span>{% if open_person.is_active %}Active{% else %}Deactivated{% endif %}</span></div>
-                <div class="cit-line"><span>Joined</span><span>{{ open_person.date_joined|date:"d.m.Y" }}</span></div>
-                <div class="cit-line"><span>Last login</span><span>{{ open_person.last_login|date:"d.m.Y H:i"|default:"Never" }}</span></div>
-            </div>
-        </div>
+        {% else %}
+            <p class="cit-empty">No household yet.</p>
+        {% endif %}
 
-    {% elif tab == "household" %}
-        <!-- kjo mbushet kur ta kryn Gerta modelin e familjes -->
-        <p class="cit-empty">No household yet.</p>
+    {% elif tab == "members" %}
+        {% if details.household and details.household.members %}
+            <div class="member-table">
+                <div class="member-row member-head">
+                    <span>Member</span><span>Date of birth</span><span>Age</span><span>Sex</span><span>Relation</span>
+                </div>
+                {% for m in details.household.members %}
+                    <div class="member-row">
+                        <span>{{ m.name }}</span>
+                        <span>{{ m.date_of_birth|date:"d.m.Y" }}</span>
+                        <span>{{ m.age }}</span>
+                        <span>{{ m.sex }}</span>
+                        <span class="muted">{{ m.relation }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="cit-empty">No members yet.</p>
+        {% endif %}
+
+    {% elif tab == "history" %}
+        {% for h in details.history %}
+            <div class="hist-row {% if h.red %}red{% endif %}">
+                <span class="muted">{{ h.when|date:"d.m.Y" }}</span>
+                <span>
+                    {{ h.what }}
+                    {% if h.before or h.after %}<br><small><s>{{ h.before }}</s> → <b>{{ h.after }}</b></small>{% endif %}
+                </span>
+                <span class="muted">{{ h.by }}</span>
+            </div>
+        {% endfor %}
+
+    {% elif tab == "edits" %}
+        {% for e in details.edits %}
+            <div class="edit-row">
+                <span class="muted">{{ e.created_at|date:"d.m.Y H:i" }}</span>
+                <b>{{ e.field }}</b>
+                <span><s>{{ e.before }}</s> → <b>{{ e.after }}</b></span>
+                <span class="muted">{% firstof e.changed_by.get_full_name e.changed_by.email "—" %}</span>
+            </div>
+        {% empty %}
+            <p class="cit-empty">No staff edits.</p>
+        {% endfor %}
 
     {% else %}
-        <div class="cit-history">
-            {% for h in open_person.help_requests.all %}
-                <div class="cit-line"><span>{{ h.created_at|date:"d.m.Y" }}</span><span>Help request: {{ h.get_topic_display }} · {{ h.state_label }}</span></div>
-            {% endfor %}
-            {% if open_person.declaration_accepted_at %}
-                <div class="cit-line"><span>{{ open_person.declaration_accepted_at|date:"d.m.Y" }}</span><span>Declaration accepted</span></div>
-            {% endif %}
-            <div class="cit-line"><span>{{ open_person.date_joined|date:"d.m.Y" }}</span><span>Account created</span></div>
+        <div class="info-stack">
+            <div class="info-section">
+                <p class="kpi-label">Identity</p>
+                <div class="info-pair"><span>Personal no.</span><span class="mono">{{ open_person.personal_id|default:"—" }}</span></div>
+                <div class="info-pair"><span>Type</span><span>{% if open_person.citizenship_type == "foreign" %}Foreign{% else %}Kosovo{% endif %}</span></div>
+                {% if open_person.citizenship_type == "foreign" %}
+                    <div class="info-pair"><span>Passport</span><span class="mono">{{ open_person.passport_number|default:"—" }}</span></div>
+                    <div class="info-pair"><span>Date of birth</span><span>{{ open_person.date_of_birth|date:"d.m.Y"|default:"—" }}</span></div>
+                    <div class="info-pair"><span>Citizenship</span><span>{{ open_person.citizenship.name|default:"—" }}</span></div>
+                    <div class="info-pair"><span>Residence permit</span><span>{{ open_person.has_residence_permit|yesno:"Yes,No" }}</span></div>
+                {% endif %}
+            </div>
+            <div class="info-section">
+                <p class="kpi-label">Contact</p>
+                <div class="info-pair"><span>Email</span><span>{{ open_person.email }}{% if details.blocked %} <span class="flag-chip">Blocked from Help</span>{% endif %}</span></div>
+                <div class="info-pair"><span>Phone</span><span class="mono">{{ open_person.phone_number|default:"—" }}</span></div>
+            </div>
+            <div class="info-section">
+                <p class="kpi-label">Account</p>
+                <div class="info-pair"><span>Status</span><span>{% if open_person.is_active %}Active{% else %}Deactivated{% endif %}</span></div>
+                <div class="info-pair"><span>Joined</span><span>{{ open_person.date_joined|date:"d.m.Y" }}</span></div>
+                <div class="info-pair"><span>Last login</span><span>{{ open_person.last_login|date:"d.m.Y H:i"|default:"Never" }}</span></div>
+                <div class="info-pair"><span>Flags</span><span>{{ details.flags_total }}{% if details.flags_waiting %} · {{ details.flags_waiting }} waiting{% endif %}</span></div>
+            </div>
         </div>
     {% endif %}
     </div>
 
     <div class="cit-foot">
-        <a href="{% url 'administrimi_citizen_detail' open_person.id %}" class="admin-btn small ghost">Open full page</a>
-        <!-- keto vijn n'hapat Edit edhe Deactivate -->
-        <button type="button" class="admin-btn small" disabled>Edit details</button>
+        <a href="{% querystring edit=open_person.id %}" class="admin-btn small">Edit details</a>
         <span class="spacer"></span>
-        <button type="button" class="btn-danger small" disabled>
-            {% if open_person.is_active %}Deactivate account{% else %}Reactivate account{% endif %}
-        </button>
+        {% if open_person.id == user.id %}
+            <span class="muted">This is your account</span>
+        {% elif open_person.is_superuser %}
+            <span class="muted">The main supervisor is protected</span>
+        {% else %}
+            <!-- deaktivizo ose aktivizo, me pyetje para -->
+            <details class="census-confirm">
+                <summary class="btn-danger small">{% if open_person.is_active %}Deactivate account{% else %}Reactivate account{% endif %}</summary>
+                <form method="post" action="{% url 'administrimi_citizen_action' open_person.id %}" class="census-box box-up">
+                    {% csrf_token %}
+                    <input type="hidden" name="back" value="{{ back }}">
+                    {% if open_person.is_active %}
+                        <p><strong>Are you sure?</strong> They will not be able to log in until the account is reactivated.</p>
+                        <div class="census-box-buttons">
+                            <button type="submit" name="action" value="deactivate" class="btn-red">Yes, deactivate</button>
+                            <a href="{% querystring %}" class="admin-link">Cancel</a>
+                        </div>
+                    {% else %}
+                        <p><strong>Are you sure?</strong> They will be able to log in again.</p>
+                        <div class="census-box-buttons">
+                            <button type="submit" name="action" value="reactivate" class="admin-btn">Yes, reactivate</button>
+                            <a href="{% querystring %}" class="admin-link">Cancel</a>
+                        </div>
+                    {% endif %}
+                </form>
+            </details>
+        {% endif %}
     </div>
 </div>

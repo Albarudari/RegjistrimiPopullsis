@@ -1,0 +1,30 @@
+<!-- paneli per ndryshim te te dhenave, hapet me ?edit= ne URL -->
+<a href="{% querystring edit=None %}" class="flag-shade" aria-label="Close"></a>
+<aside class="flag-panel" aria-label="Edit details">
+    <div class="flag-panel-top">
+        <h2>Edit {{ edit_person.get_full_name|default:edit_person.email }}</h2>
+        <a href="{% querystring edit=None %}" class="flag-close" aria-label="Close">×</a>
+    </div>
+    <p class="flag-meta">Every change is saved in the account history with your name.</p>
+
+    <form method="post" action="{% url 'administrimi_citizen_action' edit_person.id %}" class="flag-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="back" value="{{ back }}">
+
+        <div class="edit-grid">
+            <label>First name <input type="text" name="first_name" value="{{ edit_person.first_name }}" maxlength="150" required></label>
+            <label>Last name <input type="text" name="last_name" value="{{ edit_person.last_name }}" maxlength="150" required></label>
+            <label>Email <input type="email" name="email" value="{{ edit_person.email }}" required></label>
+            <label>Phone <input type="text" name="phone_number" value="{{ edit_person.phone_number|default:'' }}" maxlength="20"></label>
+            <label>Personal no. <input type="text" name="personal_id" value="{{ edit_person.personal_id|default:'' }}" maxlength="10" inputmode="numeric"></label>
+            <label>Passport <input type="text" name="passport_number" value="{{ edit_person.passport_number|default:'' }}" maxlength="30"></label>
+            <label>Date of birth <input type="date" name="date_of_birth" value="{{ edit_person.date_of_birth|date:'Y-m-d' }}"></label>
+        </div>
+
+        <div class="census-box-buttons">
+            <button type="submit" class="admin-btn">Save changes</button>
+            <a href="{% querystring edit=None %}" class="admin-link">Cancel</a>
+        </div>
+    </form>
+</aside>
