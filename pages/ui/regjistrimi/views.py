@@ -1,19 +1,24 @@
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from pages.shared.contracts import administrimi_service
 
-from pages.db.regjistrimi.models import Agriculture, Building, Dwelling, Household, Member, PersonDetails, WarDamage
-from pages.login.roles import CITIZEN, role_required
+from pages.db.regjistrimi.models import (
+    Agriculture, Building, Dwelling, Household, Member, PersonDetails, PropertyDocument, WarDamage,
+)
+from pages.login.roles import CITIZEN, TEAM_ROLES, has_any_role, role_required
 from pages.logic.regjistrimi.building_service import find_existing, start_building
+from pages.logic.regjistrimi.document_service import documents_by_kind, documents_complete, save_property_documents
 
 from .forms import (
     AgricultureForm, BuildingForm, DwellingForm, HouseholdForm, MemberFormSet, PersonForm, PinForm, VisitorFormSet,
-    WarDamageForm, WarVictimFormSet, AbroadForm, MemberAbroadFormSet, ReviewForm,
+    WarDamageForm, WarVictimFormSet, AbroadForm, MemberAbroadFormSet, ReviewForm, DocumentsForm,
 )
 
 
@@ -45,7 +50,7 @@ def side_steps(building):
     private = building.place_kind != Building.COLLECTIVE
     dwelling = Dwelling.objects.filter(building=building).first()
     step2_done = private and dwelling is not None
-    docs_done = step2_done and building.details_confirmed_at is not None
+    docs_done = step2_done and documents_complete(building)
 
     # hapi 3 hapet veq kur banesa ka banore te zakonshem
     step3_open = step2_done and not dwelling.ends_interview
@@ -230,7 +235,7 @@ def account_details(user):
     return [(label, value) for label, value in rows if value]
 
 
-# hapi 3: dokumentet (tani veq te dhenat personale nga llogaria)
+# hapi 3: dokumentet (te dhenat nga llogaria + pronesia + vendbanimi)
 @role_required(CITIZEN)
 def documents(request, reference):
     building = get_object_or_404(Building, reference_number=reference, user=request.user)
@@ -244,20 +249,51 @@ def documents(request, reference):
         messages.info(request, "Please finish the dwelling questions first.")
         return redirect("regjistrimi_building", reference=building.reference_number)
 
+    uploaded = documents_by_kind(building)
+
     if request.method == "POST":
-        # ruhet qe i ka konfirmu te dhenat, edhe kur
-        building.details_confirmed_at = timezone.now()
-        building.save(update_fields=["details_confirmed_at"])
-        if dwelling.ends_interview:
-            return redirect("regjistrimi_review", reference=building.reference_number)
-        return redirect("regjistrimi_household", reference=building.reference_number)
+        form = DocumentsForm(request.POST, request.FILES, existing_kinds=uploaded.keys())
+        if form.is_valid():
+            save_property_documents(building, form.files_by_kind())
+            if dwelling.ends_interview:
+                return redirect("regjistrimi_review", reference=building.reference_number)
+            return redirect("regjistrimi_household", reference=building.reference_number)
+    else:
+        form = DocumentsForm(existing_kinds=uploaded.keys())
+
+    # kutite per ngarkim: fusha, titulli, teksti ndihmes, dokumenti i ngarkuar (nese ka)
+    def tile(name, title, hint):
+        return {"field": form[name], "title": title, "hint": hint, "doc": uploaded.get(name)}
+
+    ownership_tiles = [
+        tile("certificate", "Property certificate", "JPG, PNG or PDF, max 5 MB"),
+        tile("other_ownership", "Other official document", "Only if you have no certificate"),
+    ]
+    residence_tiles = [
+        tile("electricity_bill", "Electricity bill", "From the last 3 months"),
+        tile("water_bill", "Water bill", "From the last 3 months"),
+        tile("other_address", "Other document with the address", "e.g. rental contract"),
+    ]
 
     return render(request, "regjistrimi/documents.html", {
+        "form": form,
+        "ownership_tiles": ownership_tiles,
+        "residence_tiles": residence_tiles,
         "building": building,
         "steps": side_steps(building),
         "current_step": 3,
         "details": account_details(request.user),
     })
+
+
+# hap nje dokument te prones: veq pronari ose stafi (admin, supervizor)
+@login_required
+def document_file(request, document_id):
+    document = get_object_or_404(PropertyDocument, id=document_id)
+    is_owner = document.building.user_id == request.user.id
+    if not is_owner and not has_any_role(request.user, TEAM_ROLES):
+        raise Http404
+    return FileResponse(document.file.open("rb"), filename=document.original_name)
 
 
 # hapi 4: ekonomia familjare (R2: Lista 1, Lista 2, pronesia, pajisjet)
