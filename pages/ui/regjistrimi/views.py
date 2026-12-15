@@ -13,7 +13,7 @@ from pages.db.regjistrimi.models import (
     Agriculture, Building, Dwelling, Household, Member, PersonDetails, PropertyDocument, WarDamage,
 )
 from pages.login.roles import CITIZEN, TEAM_ROLES, has_any_role, role_required
-from pages.logic.regjistrimi.building_service import find_existing, start_building
+from pages.logic.regjistrimi.building_service import find_or_start_building
 from pages.logic.regjistrimi.document_service import documents_by_kind, documents_complete, save_property_documents
 
 from .forms import (
@@ -131,13 +131,11 @@ def building_start(request):
 
     data = form.cleaned_data
 
-    # e ka fillu tashma ne kete vend: vazhdo aty, mos e krijo prap
-    existing = find_existing(request.user, data["latitude"], data["longitude"])
-    if existing:
+    # kontrolli edhe krijimi ne te njejtin transaksion: nese e ka fillu
+    # tashma ne kete vend, e hapim ate, perndryshe krijohet i ri
+    building, created = find_or_start_building(request.user, data)
+    if not created:
         messages.info(request, "You've already started registering this property. Continue where you left off.")
-        return redirect("regjistrimi_building", reference=existing.reference_number)
-
-    building = start_building(request.user, data)
     return redirect("regjistrimi_building", reference=building.reference_number)
 
 
