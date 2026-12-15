@@ -1562,3 +1562,15 @@ button.login-btn {
         grid-template-columns: 1fr;
     }
 }
+
+/* linqet e navbarit ne nje rresht */
+.nav-links {
+    flex-wrap: nowrap;
+    gap: 4px;
+}
+
+.nav-links a {
+    white-space: nowrap;
+    padding-left: 14px;
+    padding-right: 14px;
+}

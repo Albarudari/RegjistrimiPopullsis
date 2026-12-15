@@ -42,3 +42,12 @@ def start_building(user, data):
     building.reference_number = ReferenceNumberFactory.create("building", building.id)
     building.save(update_fields=["reference_number"])
     return building
+
+@transaction.atomic
+def find_or_start_building(user, data):
+    # kontrolli edhe krijimi ne te njejtin transaksion:
+    # dy klikime njekohesisht nuk krijojne dy regjistrime
+    existing = find_existing(user, data["latitude"], data["longitude"])
+    if existing:
+        return existing, False
+    return start_building(user, data), True
