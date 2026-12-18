@@ -302,8 +302,8 @@ def document_file(request, document_id):
 # ---------------- faqja Verification: kontrolli i ID-se dhe i dokumenteve te prones ----------------
 
 TYPE_CHOICES = [("", "All")] + [(kind, KIND_LABELS[kind]) for kind in KINDS]
-# "Checked" (ID-te e kontrollume) e sheh veq supervizori
-SHOW_CHOICES = [("pending", "Waiting"), ("checked", "Checked IDs")]
+# "Checked" (vendimet e marra) e sheh veq supervizori
+SHOW_CHOICES = [("pending", "Waiting"), ("checked", "Checked")]
 
 
 @role_required(ADMIN, SUPERVISOR)
@@ -313,12 +313,12 @@ def verification(request):
     if show not in dict(SHOW_CHOICES) or not is_supervisor:
         show = "pending"
     kind = request.GET.get("type", "")
-    if kind not in dict(TYPE_CHOICES) or show == "checked":
+    if kind not in dict(TYPE_CHOICES):
         kind = ""
     query = request.GET.get("q", "").strip()
 
     if show == "checked":
-        items = checked_items(request.user, query)
+        items = checked_items(request.user, kind, query)
     else:
         items = pending_items(request.user, kind, query)
     page_obj = Paginator(items, 25).get_page(request.GET.get("page"))
@@ -334,7 +334,7 @@ def verification(request):
 
     filters_on = []
     if show == "checked":
-        filters_on.append("Checked IDs")
+        filters_on.append("Checked")
     if kind:
         filters_on.append(KIND_LABELS[kind])
 
@@ -367,8 +367,8 @@ def verification_action(request, kind, item_id):
         status = VERIFIED
     elif action == "reject":
         status = REJECTED
-    elif action in ("correct_verified", "correct_rejected") and kind == IDENTITY:
-        # korrigjimi i nje vendimi per ID-ne
+    elif action in ("correct_verified", "correct_rejected"):
+        # korrigjimi i nje vendimi (ID ose prone)
         status = VERIFIED if action == "correct_verified" else REJECTED
         only_if_pending = False
     else:
@@ -387,7 +387,7 @@ def verification_action(request, kind, item_id):
         person = get_object_or_404(User, id=item_id)
         error = verify_identity(person, request.user, status, reason, only_if_pending)
     elif kind in KINDS:
-        error = verify_property(item_id, kind, status, reason, request.user)
+        error = verify_property(item_id, kind, status, reason, request.user, only_if_pending)
     else:
         raise Http404
 

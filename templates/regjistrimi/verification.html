@@ -17,6 +17,9 @@
     .ver-data td:first-child { color: #3D4D55; width: 45%; }
     .ver-reason { width: 100%; min-height: 70px; padding: 10px; border: 1px solid #D3C3B9; border-radius: 8px; font: inherit; resize: vertical; }
     .ver-note { font-size: 13px; color: #3D4D55; margin: 4px 0 10px; }
+        /* dritarja e filtrave del jashte kutise kur lista osht e shkurter */
+    .help-listbox { overflow: visible; }
+    .help-rows { overflow: hidden; border-radius: 0 0 16px 16px; }
     @media (max-width: 1100px) { .ver-grid { grid-template-columns: 1fr; } }
 </style>
 {% endblock %}
@@ -48,7 +51,7 @@
                 </summary>
                 <div class="filter-pop">
                     {% if is_supervisor %}
-                        <!-- veq supervizori i sheh ID-te e kontrollume -->
+                        <!-- veq supervizori i sheh vendimet e marra -->
                         <p class="kpi-label">Show</p>
                         <div class="opts">
                             {% for value, label in show_choices %}
@@ -56,14 +59,12 @@
                             {% endfor %}
                         </div>
                     {% endif %}
-                    {% if show == "pending" %}
-                        <p class="kpi-label">Type</p>
-                        <div class="opts">
-                            {% for value, label in type_choices %}
-                                <label class="opt"><input type="radio" name="type" value="{{ value }}" {% if value == kind %}checked{% endif %}><span>{{ label }}</span></label>
-                            {% endfor %}
-                        </div>
-                    {% endif %}
+                    <p class="kpi-label">Type</p>
+                    <div class="opts">
+                        {% for value, label in type_choices %}
+                            <label class="opt"><input type="radio" name="type" value="{{ value }}" {% if value == kind %}checked{% endif %}><span>{{ label }}</span></label>
+                        {% endfor %}
+                    </div>
                     <button type="submit" class="admin-btn">Done</button>
                 </div>
             </details>
@@ -97,7 +98,7 @@
                     </span>
                 </a>
             {% empty %}
-                <p class="empty">Nothing waiting to be checked.</p>
+                                <p class="empty">Nothing here.</p>
             {% endfor %}
         </div>
 
