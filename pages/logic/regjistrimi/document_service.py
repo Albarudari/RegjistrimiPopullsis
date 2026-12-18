@@ -109,8 +109,9 @@ def verify_identity(person, me, status, reason, only_if_pending=True):
     return ""
 
 
-def verify_property(building_id, group, status, reason, me):
+def verify_property(building_id, group, status, reason, me, only_if_pending=True):
     # group = ownership ose residence; e njejta logjike si te ID-ja
+    # only_if_pending=False: supervizori e korrigjon nje vendim te vjeter
     if group not in GROUPS:
         return "Unknown document group."
     if Building.objects.filter(id=building_id, user=me).exists():
@@ -119,7 +120,15 @@ def verify_property(building_id, group, status, reason, me):
     if error:
         return error
 
-    changed = Building.objects.filter(id=building_id, **{f"{group}_status": PENDING}).update(**{
+    rows = Building.objects.filter(id=building_id)
+    if only_if_pending:
+        # vendimi i pare fiton: nese tjetri e ka kontrollu, update kthen 0
+        rows = rows.filter(**{f"{group}_status": PENDING})
+    else:
+        # korrigjimi: veq ato qe jane kontrollu ma heret
+        rows = rows.exclude(**{f"{group}_status": PENDING})
+
+    changed = rows.update(**{
         f"{group}_status": status,
         f"{group}_reason": reason.strip() if status == REJECTED else "",
         f"{group}_checked_at": timezone.now(),
@@ -155,15 +164,18 @@ def _identity_items(query, me, checked=False):
     } for person in people]
 
 
-def _property_items(group, query, me):
+def _property_items(group, query, me, checked=False):
     # veq objektet qe kane te pakten nje dokument te ketij grupi; jo objektet e veta
-    buildings = Building.objects.filter(
-        **{f"{group}_status": PENDING}, documents__kind__in=_group_kinds(group)).exclude(user=me)
+    buildings = Building.objects.filter(documents__kind__in=_group_kinds(group)).exclude(user=me)
+    if checked:
+        buildings = buildings.exclude(**{f"{group}_status": PENDING})
+    else:
+        buildings = buildings.filter(**{f"{group}_status": PENDING})
     if query:
         buildings = buildings.filter(
             Q(reference_number__icontains=query) | Q(address__icontains=query)
             | Q(user__first_name__icontains=query) | Q(user__last_name__icontains=query))
-    buildings = buildings.annotate(uploaded=Max("documents__uploaded_at")).select_related("user")
+    buildings = buildings.annotate(uploaded=Max("documents__uploaded_at")).select_related("user", f"{group}_checked_by")
     return [{
         "key": f"{group}-{building.id}",
         "kind": group,
@@ -171,7 +183,10 @@ def _property_items(group, query, me):
         "title": building.reference_number,
         "subtitle": building.address or building.municipality,
         "uploaded": building.uploaded,
-        "status": PENDING,
+        "status": getattr(building, f"{group}_status"),
+        "reason": getattr(building, f"{group}_reason"),
+        "checked_at": getattr(building, f"{group}_checked_at"),
+        "checked_by": getattr(building, f"{group}_checked_by"),
         "building": building,
     } for building in buildings]
 
@@ -192,9 +207,15 @@ def pending_items(me, kind="", query=""):
     return items
 
 
-def checked_items(me, query=""):
-    # per supervizorin: ID-te qe jane kontrollu, ma i riu vendim i pari
-    items = _identity_items(query.strip(), me, checked=True)
+def checked_items(me, kind="", query=""):
+    # per supervizorin: ID-te dhe dokumentet qe jane kontrollu, ma i riu vendim i pari
+    query = query.strip()
+    items = []
+    if kind in ("", IDENTITY):
+        items += _identity_items(query, me, checked=True)
+    for group in GROUPS:
+        if kind in ("", group):
+            items += _property_items(group, query, me, checked=True)
     items.sort(key=lambda item: item["checked_at"] or item["uploaded"], reverse=True)
     for item in items:
         item["kind_label"] = KIND_LABELS[item["kind"]]
