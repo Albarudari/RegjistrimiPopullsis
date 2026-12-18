@@ -7,6 +7,8 @@ urlpatterns = [
     path("signup/", views.signup, name="signup"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("after-login/", views.after_login, name="after_login"),
+    # fotot e ID-se (i perdor faqja Verification)
+    path("identity-file/<int:document_id>/", views.identity_file, name="identity_file"),
 
     # harrova passwordin (Django i ka gati)
     path("password-reset/", auth_views.PasswordResetView.as_view(), name="password_reset"),

@@ -1,0 +1,137 @@
+{% extends "administrimi/base_admin.html" %}
+{# faqja e Regjistrimit, me pamjen e faqes Help requests (perdor administrimi.css) #}
+
+{% block title %}Verification{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* veq keto jane te reja, krejt tjerat vijn prej administrimi.css */
+    .ver-docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin: 16px 0; }
+    .ver-doc { border: 1px solid #D3C3B9; border-radius: 10px; padding: 10px; background: #FFFFFF; }
+    .ver-doc small { display: block; color: #3D4D55; margin-bottom: 6px; }
+    .ver-doc img { width: 100%; height: 150px; object-fit: contain; background: #F7F3F0; border-radius: 6px; cursor: zoom-in; }
+    .ver-pdf { display: flex; align-items: center; justify-content: center; height: 150px; background: #F7F3F0; border-radius: 6px; font-weight: 600; color: #10232A; text-decoration: none; }
+    .ver-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 22px; align-items: start; }
+    .ver-data { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .ver-data td { padding: 8px 6px; border-bottom: 1px solid #EFE9E4; vertical-align: top; }
+    .ver-data td:first-child { color: #3D4D55; width: 45%; }
+    .ver-reason { width: 100%; min-height: 70px; padding: 10px; border: 1px solid #D3C3B9; border-radius: 8px; font: inherit; resize: vertical; }
+    .ver-note { font-size: 13px; color: #3D4D55; margin: 4px 0 10px; }
+    @media (max-width: 1100px) { .ver-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="admin-head help-head">
+    <h1>Verification</h1>
+    {% if waiting_count is not None %}
+        <span class="help-pill"><b>{{ waiting_count }}</b> ID{{ waiting_count|pluralize }} waiting to be checked</span>
+    {% endif %}
+</section>
+
+{% for m in messages %}
+    <p class="admin-alert {{ m.tags }}">{{ m }}</p>
+{% endfor %}
+
+<div class="help-layout">
+
+    <!-- ===== majtas: lista ===== -->
+    <section class="panel help-listbox">
+        <form method="get" class="help-search">
+            <input type="search" name="q" value="{{ query }}" placeholder="Search name or email">
+        </form>
+
+        <p class="help-showing">
+            Showing <b>{{ page_obj.paginator.count }}</b> ·
+            {% if query %}
+                "{{ query }}" <a href="{% url 'regjistrimi_verification' %}">Clear</a>
+            {% else %}
+                IDs waiting to be checked
+            {% endif %}
+        </p>
+
+        <div class="help-rows">
+            {% for person in page_obj %}
+                <a href="{% querystring sel=person.id %}" class="help-row {% if selected and person.id == selected.id %}active{% endif %}">
+                    <span class="dot state-open"></span>
+                    <span class="help-row-main">
+                        <b>{% firstof person.get_full_name person.email %}</b>
+                        <span>{% if person.citizenship_type == "foreign" %}Passport{% else %}ID card{% endif %}</span>
+                    </span>
+                    <span class="help-row-side">
+                        <small>{{ person.uploaded|date:"d.m H:i" }}</small>
+                        <span class="state-chip state-open">Waiting</span>
+                    </span>
+                </a>
+            {% empty %}
+                <p class="empty">No IDs waiting to be checked.</p>
+            {% endfor %}
+        </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+            <div class="pager">
+                {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number sel=None %}" class="admin-link">← Previous</a>{% endif %}
+                <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number sel=None %}" class="admin-link">Next →</a>{% endif %}
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- ===== djathtas: personi i hapur ===== -->
+    <section class="panel help-open">
+    {% if selected %}
+        <div class="help-subject">
+            <h2>ID · {% firstof selected.get_full_name selected.email %}</h2>
+            <span class="help-subject-side"><span class="state-chip state-open">Waiting</span></span>
+        </div>
+        <p class="help-history">Uploaded {{ selected.uploaded|date:"d.m.Y H:i" }}</p>
+
+        <div class="ver-grid">
+            <!-- fotot e ID-se -->
+            <div>
+                <p class="kpi-label">Documents</p>
+                <div class="ver-docs">
+                    {% for doc in files %}
+                        <div class="ver-doc">
+                            <small>{{ doc.get_kind_display }}</small>
+                            {% url 'identity_file' doc.id as file_url %}
+                            {% if doc.file.name|lower|slice:"-4:" == ".pdf" %}
+                                <a class="ver-pdf" href="{{ file_url }}" target="_blank" rel="noopener">Open PDF</a>
+                            {% else %}
+                                <a href="{{ file_url }}" target="_blank" rel="noopener"><img src="{{ file_url }}" alt="{{ doc.get_kind_display }}"></a>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- te dhenat per krahasim -->
+            <div>
+                <p class="kpi-label">Compare with</p>
+                <table class="ver-data">
+                    {% for label, value in rows %}
+                        <tr><td>{{ label }}</td><td><b>{{ value }}</b></td></tr>
+                    {% endfor %}
+                </table>
+                <p class="ver-note">Shown only here, to compare with the documents.</p>
+            </div>
+        </div>
+
+        <!-- vendimi -->
+        <form method="post" action="{% url 'regjistrimi_verification_action' selected.id %}">
+            {% csrf_token %}
+            <input type="hidden" name="back" value="{{ back }}">
+            <textarea name="reason" class="ver-reason" placeholder="Reason (needed only when you reject, the citizen will see it)"></textarea>
+            <div class="help-buttons">
+                <button type="submit" name="action" value="approve" class="admin-btn">Approve</button>
+                <span class="spacer"></span>
+                <button type="submit" name="action" value="reject" class="admin-btn ghost">Reject</button>
+            </div>
+        </form>
+    {% else %}
+        <p class="empty">Pick a person on the left.</p>
+    {% endif %}
+    </section>
+
+</div>
+{% endblock %}
