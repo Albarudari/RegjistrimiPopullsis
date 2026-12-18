@@ -14,10 +14,10 @@ from pages.db.regjistrimi.models import (
     Agriculture, Building, Dwelling, Household, Member, PersonDetails, PropertyDocument, WarDamage,
 )
 from pages.login.models import REJECTED, VERIFIED, User
-from pages.login.roles import ADMIN, CITIZEN, SUPERVISOR, TEAM_ROLES, has_any_role, role_required
+from pages.login.roles import ADMIN, CITIZEN, SUPERVISOR, TEAM_ROLES, has_any_role, has_role, role_required
 from pages.logic.regjistrimi.building_service import find_or_start_building
 from pages.logic.regjistrimi.document_service import (
-    IDENTITY, KINDS, KIND_LABELS, documents_by_kind, documents_complete, item_details, pending_items,
+    IDENTITY, KINDS, KIND_LABELS, checked_items, documents_by_kind, documents_complete, item_details, pending_items,
     save_property_documents, verify_identity, verify_property,
 )
 
@@ -302,16 +302,25 @@ def document_file(request, document_id):
 # ---------------- faqja Verification: kontrolli i ID-se dhe i dokumenteve te prones ----------------
 
 TYPE_CHOICES = [("", "All")] + [(kind, KIND_LABELS[kind]) for kind in KINDS]
+# "Checked" (ID-te e kontrollume) e sheh veq supervizori
+SHOW_CHOICES = [("pending", "Waiting"), ("checked", "Checked IDs")]
 
 
 @role_required(ADMIN, SUPERVISOR)
 def verification(request):
+    is_supervisor = has_role(request.user, SUPERVISOR)
+    show = request.GET.get("show", "pending")
+    if show not in dict(SHOW_CHOICES) or not is_supervisor:
+        show = "pending"
     kind = request.GET.get("type", "")
-    if kind not in dict(TYPE_CHOICES):
+    if kind not in dict(TYPE_CHOICES) or show == "checked":
         kind = ""
     query = request.GET.get("q", "").strip()
 
-    items = pending_items(request.user, kind, query)
+    if show == "checked":
+        items = checked_items(request.user, query)
+    else:
+        items = pending_items(request.user, kind, query)
     page_obj = Paginator(items, 25).get_page(request.GET.get("page"))
 
     # artikulli i hapur djathtas: ai i klikum, ose i pari ne liste
@@ -323,7 +332,11 @@ def verification(request):
 
     files, rows = item_details(selected) if selected else ([], [])
 
-    filters_on = [KIND_LABELS[kind]] if kind else []
+    filters_on = []
+    if show == "checked":
+        filters_on.append("Checked IDs")
+    if kind:
+        filters_on.append(KIND_LABELS[kind])
 
     # mbas veprimit kthehemi ne te njejten pamje
     back = request.GET.copy()
@@ -334,12 +347,14 @@ def verification(request):
         "selected": selected,
         "files": files,
         "rows": rows,
+        "show": show,
         "kind": kind,
         "query": query,
+        "show_choices": SHOW_CHOICES,
         "type_choices": TYPE_CHOICES,
         "filters_on": filters_on,
         "back": back.urlencode(),
-        "waiting_count": len(items) if not kind and not query else None,
+        "waiting_count": len(items) if show == "pending" and not kind and not query else None,
     })
 
 
@@ -347,29 +362,43 @@ def verification(request):
 @require_POST
 def verification_action(request, kind, item_id):
     action = request.POST.get("action", "")
+    only_if_pending = True
     if action == "approve":
         status = VERIFIED
     elif action == "reject":
         status = REJECTED
+    elif action in ("correct_verified", "correct_rejected") and kind == IDENTITY:
+        # korrigjimi i nje vendimi per ID-ne
+        status = VERIFIED if action == "correct_verified" else REJECTED
+        only_if_pending = False
     else:
         raise Http404
     reason = request.POST.get("reason", "")
 
+    back = request.POST.get("back", "")
+    url = reverse("regjistrimi_verification") + ("?" + back if back else "")
+
+    # korrigjimin e bon veq supervizori
+    if not only_if_pending and not has_role(request.user, SUPERVISOR):
+        messages.error(request, "Only a supervisor can correct a decision.")
+        return redirect(url)
+
     if kind == IDENTITY:
         person = get_object_or_404(User, id=item_id)
-        error = verify_identity(person, request.user, status, reason)
+        error = verify_identity(person, request.user, status, reason, only_if_pending)
     elif kind in KINDS:
         error = verify_property(item_id, kind, status, reason, request.user)
     else:
         raise Http404
 
-    back = request.POST.get("back", "")
-    url = reverse("regjistrimi_verification") + ("?" + back if back else "")
     if error:
         messages.error(request, error)
         # me gabim mbetet i hapur i njejti artikull
         return redirect(url + ("&" if back else "?") + f"sel={kind}-{item_id}")
-    messages.success(request, f"{KIND_LABELS[kind]} {'approved' if status == VERIFIED else 'rejected'}.")
+    if only_if_pending:
+        messages.success(request, f"{KIND_LABELS[kind]} {'approved' if status == VERIFIED else 'rejected'}.")
+    else:
+        messages.success(request, f"{KIND_LABELS[kind]} corrected to {status}.")
     return redirect(url)
 
 
