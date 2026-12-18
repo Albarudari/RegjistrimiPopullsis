@@ -17,7 +17,7 @@ urlpatterns = [
     path("building/<str:reference>/review/", views.review, name="regjistrimi_review"),
     path("documents/<int:document_id>/", views.document_file, name="regjistrimi_document_file"),
 
-    # kontrolli i ID-se nga stafi
+    # kontrolli i ID-se dhe i dokumenteve te prones nga stafi
     path("verification/", views.verification, name="regjistrimi_verification"),
-    path("verification/<int:person_id>/", views.verification_action, name="regjistrimi_verification_action"),
+    path("verification/<str:kind>/<int:item_id>/", views.verification_action, name="regjistrimi_verification_action"),
 ]
