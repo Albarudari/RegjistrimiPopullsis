@@ -3,9 +3,11 @@ from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group
 from django.db import transaction
-from django.shortcuts import redirect, render
+from django.http import FileResponse, Http404
+from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import LoginForm, SignUpForm
+from .models import IdentityDocument
 from .roles import CITIZEN, TEAM_ROLES, has_any_role, has_role
 
 
@@ -51,3 +53,17 @@ def after_login(request):
 
     # nese s'ka rol, kthehet te login-i
     return redirect("login")
+
+
+# hap nje foto te ID-se ose pasaportes: veq pronari ose stafi (admin, supervizor)
+# te tjeret marrin 404, qe mos me ditur as qe ekziston
+@login_required
+def identity_file(request, document_id):
+    document = get_object_or_404(IdentityDocument, id=document_id)
+    is_owner = document.user_id == request.user.id
+    if not is_owner and not has_any_role(request.user, TEAM_ROLES):
+        raise Http404
+    response = FileResponse(document.file.open("rb"))
+    # browseri mos e ruj ne cache
+    response["Cache-Control"] = "no-store"
+    return response

@@ -29,6 +29,11 @@
                     {% if open_help %}<span class="nav-count">{{ open_help }}</span>{% endif %}
                 </a>
             </li>
+            <li>
+                <!-- kontrolli i dokumenteve (faqja e Regjistrimit) -->
+                <a href="{% url 'regjistrimi_verification' %}"
+                   class="{% if 'regjistrimi_verification' in page %}active{% endif %}">Verification</a>
+            </li>
             {% if is_supervisor %}
                 <!-- keto faqe veq per supervizoret -->
                 <li>

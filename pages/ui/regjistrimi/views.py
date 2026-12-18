@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -12,9 +13,13 @@ from pages.shared.contracts import administrimi_service
 from pages.db.regjistrimi.models import (
     Agriculture, Building, Dwelling, Household, Member, PersonDetails, PropertyDocument, WarDamage,
 )
-from pages.login.roles import CITIZEN, TEAM_ROLES, has_any_role, role_required
+from pages.login.models import REJECTED, VERIFIED, User
+from pages.login.roles import ADMIN, CITIZEN, SUPERVISOR, TEAM_ROLES, has_any_role, role_required
 from pages.logic.regjistrimi.building_service import find_or_start_building
-from pages.logic.regjistrimi.document_service import documents_by_kind, documents_complete, save_property_documents
+from pages.logic.regjistrimi.document_service import (
+    documents_by_kind, documents_complete, identity_details, pending_identities, save_property_documents,
+    verify_identity,
+)
 
 from .forms import (
     AgricultureForm, BuildingForm, DwellingForm, HouseholdForm, MemberFormSet, PersonForm, PinForm, VisitorFormSet,
@@ -292,6 +297,64 @@ def document_file(request, document_id):
     if not is_owner and not has_any_role(request.user, TEAM_ROLES):
         raise Http404
     return FileResponse(document.file.open("rb"), filename=document.original_name)
+
+
+# ---------------- faqja Verification: kontrolli i ID-se ----------------
+
+@role_required(ADMIN, SUPERVISOR)
+def verification(request):
+    query = request.GET.get("q", "").strip()
+    people = pending_identities(query)
+    page_obj = Paginator(people, 25).get_page(request.GET.get("page"))
+
+    # personi i hapur djathtas: ai i klikum, ose i pari ne liste
+    # (veq prej listes, qe mos me hap me URL dikend qe s'osht ne pritje)
+    selected = None
+    sel = request.GET.get("sel", "")
+    if sel.isdigit():
+        selected = people.filter(id=sel).first()
+    if selected is None and page_obj.object_list:
+        selected = page_obj.object_list[0]
+
+    files, rows = identity_details(selected) if selected else ([], [])
+
+    # mbas veprimit kthehemi ne te njejten pamje
+    back = request.GET.copy()
+    back.pop("sel", None)
+
+    return render(request, "regjistrimi/verification.html", {
+        "page_obj": page_obj,
+        "selected": selected,
+        "files": files,
+        "rows": rows,
+        "query": query,
+        "back": back.urlencode(),
+        "waiting_count": people.count() if not query else None,
+    })
+
+
+@role_required(ADMIN, SUPERVISOR)
+@require_POST
+def verification_action(request, person_id):
+    person = get_object_or_404(User, id=person_id)
+    action = request.POST.get("action", "")
+    if action == "approve":
+        status = VERIFIED
+    elif action == "reject":
+        status = REJECTED
+    else:
+        raise Http404
+
+    error = verify_identity(person, request.user, status, request.POST.get("reason", ""))
+
+    back = request.POST.get("back", "")
+    url = reverse("regjistrimi_verification") + ("?" + back if back else "")
+    if error:
+        messages.error(request, error)
+        # me gabim mbetet i hapur i njejti person
+        return redirect(url + ("&" if back else "?") + f"sel={person.id}")
+    messages.success(request, "ID approved." if status == VERIFIED else "ID rejected.")
+    return redirect(url)
 
 
 # hapi 4: ekonomia familjare (R2: Lista 1, Lista 2, pronesia, pajisjet)
