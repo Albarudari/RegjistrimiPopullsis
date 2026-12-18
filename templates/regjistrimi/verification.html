@@ -47,12 +47,23 @@
                     {% if filters_on %}<span class="filter-count">{{ filters_on|length }}</span>{% endif %}
                 </summary>
                 <div class="filter-pop">
-                    <p class="kpi-label">Type</p>
-                    <div class="opts">
-                        {% for value, label in type_choices %}
-                            <label class="opt"><input type="radio" name="type" value="{{ value }}" {% if value == kind %}checked{% endif %}><span>{{ label }}</span></label>
-                        {% endfor %}
-                    </div>
+                    {% if is_supervisor %}
+                        <!-- veq supervizori i sheh ID-te e kontrollume -->
+                        <p class="kpi-label">Show</p>
+                        <div class="opts">
+                            {% for value, label in show_choices %}
+                                <label class="opt"><input type="radio" name="show" value="{{ value }}" {% if value == show %}checked{% endif %}><span>{{ label }}</span></label>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% if show == "pending" %}
+                        <p class="kpi-label">Type</p>
+                        <div class="opts">
+                            {% for value, label in type_choices %}
+                                <label class="opt"><input type="radio" name="type" value="{{ value }}" {% if value == kind %}checked{% endif %}><span>{{ label }}</span></label>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                     <button type="submit" class="admin-btn">Done</button>
                 </div>
             </details>
@@ -71,15 +82,18 @@
         <div class="help-rows">
             {% for item in page_obj %}
                 <a href="{% querystring sel=item.key %}" class="help-row {% if selected and item.key == selected.key %}active{% endif %}">
-                    <span class="dot state-open"></span>
+                    <span class="dot {% if item.status == 'verified' %}state-answered{% elif item.status == 'rejected' %}state-escalated{% else %}state-open{% endif %}"></span>
                     <span class="help-row-main">
                         <b>{{ item.title }}</b>
                         <span>{{ item.kind_label }}</span>
                         <small>{{ item.subtitle|truncatechars:60 }}</small>
                     </span>
                     <span class="help-row-side">
-                        <small>{{ item.uploaded|date:"d.m H:i" }}</small>
-                        <span class="state-chip state-open">Waiting</span>
+                        <small>{% firstof item.checked_at|date:"d.m H:i" item.uploaded|date:"d.m H:i" %}</small>
+                        {% include "regjistrimi/_verification_chip.html" with status=item.status %}
+                        {% if item.checked_by %}
+                            <small>By {% if item.checked_by == user %}You{% else %}{% firstof item.checked_by.get_full_name item.checked_by.email %}{% endif %}</small>
+                        {% endif %}
                     </span>
                 </a>
             {% empty %}
@@ -101,9 +115,15 @@
     {% if selected %}
         <div class="help-subject">
             <h2>{{ selected.kind_label }} · {{ selected.title }}</h2>
-            <span class="help-subject-side"><span class="state-chip state-open">Waiting</span></span>
+            <span class="help-subject-side">{% include "regjistrimi/_verification_chip.html" with status=selected.status %}</span>
         </div>
-        <p class="help-history">Uploaded {{ selected.uploaded|date:"d.m.Y H:i" }}</p>
+        <p class="help-history">
+            Uploaded {{ selected.uploaded|date:"d.m.Y H:i" }}
+            {% if selected.checked_at %} · checked by {% firstof selected.checked_by.get_full_name selected.checked_by.email "a deleted account" %} at {{ selected.checked_at|date:"d.m.Y H:i" }}{% endif %}
+        </p>
+        {% if selected.status == "rejected" and selected.reason %}
+            <p class="help-body"><b>Reason:</b> {{ selected.reason }}</p>
+        {% endif %}
 
         <div class="ver-grid">
             <!-- dokumentet -->
@@ -140,12 +160,32 @@
         <form method="post" action="{% url 'regjistrimi_verification_action' selected.kind selected.id %}">
             {% csrf_token %}
             <input type="hidden" name="back" value="{{ back }}">
-            <textarea name="reason" class="ver-reason" placeholder="Reason (needed only when you reject, the citizen will see it)"></textarea>
-            <div class="help-buttons">
-                <button type="submit" name="action" value="approve" class="admin-btn">Approve</button>
-                <span class="spacer"></span>
-                <button type="submit" name="action" value="reject" class="admin-btn ghost">Reject</button>
-            </div>
+            {% if selected.status == "pending" %}
+                <textarea name="reason" class="ver-reason" placeholder="Reason (needed only when you reject, the citizen will see it)"></textarea>
+                <div class="help-buttons">
+                    <button type="submit" name="action" value="approve" class="admin-btn">Approve</button>
+                    <span class="spacer"></span>
+                    <button type="submit" name="action" value="reject" class="admin-btn ghost">Reject</button>
+                </div>
+            {% elif is_supervisor %}
+                <!-- korrigjimi: veq supervizori, e kthen vendimin ne te kundertin -->
+                {% if selected.status == "verified" %}
+                    <textarea name="reason" class="ver-reason" placeholder="Reason for the rejection (the citizen will see it)"></textarea>
+                    <div class="help-buttons">
+                        <span class="muted">Correct the decision:</span>
+                        <span class="spacer"></span>
+                        <button type="submit" name="action" value="correct_rejected" class="admin-btn ghost"
+                                onclick="return confirm('Change this to rejected?')">Change to rejected</button>
+                    </div>
+                {% else %}
+                    <div class="help-buttons">
+                        <span class="muted">Correct the decision:</span>
+                        <span class="spacer"></span>
+                        <button type="submit" name="action" value="correct_verified" class="admin-btn"
+                                onclick="return confirm('Change this to verified?')">Change to verified</button>
+                    </div>
+                {% endif %}
+            {% endif %}
         </form>
     {% else %}
         <p class="empty">Pick an item on the left.</p>

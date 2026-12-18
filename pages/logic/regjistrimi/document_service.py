@@ -81,16 +81,24 @@ def _check_decision(status, reason):
     return ""
 
 
-def verify_identity(person, me, status, reason):
+def verify_identity(person, me, status, reason, only_if_pending=True):
     # admini e aprovon ose e refuzon ID-ne; kthen "" ose tekstin e gabimit
+    # only_if_pending=False: supervizori e korrigjon nje vendim te vjeter
     if person.id == me.id:
         return "You can't check your own ID."
     error = _check_decision(status, reason)
     if error:
         return error
 
-    # vendimi i pare fiton: nese tjetri e ka kontrollu, update kthen 0
-    changed = _citizens().filter(id=person.id, identity_status=PENDING).update(
+    rows = _citizens().filter(id=person.id)
+    if only_if_pending:
+        # vendimi i pare fiton: nese tjetri e ka kontrollu, update kthen 0
+        rows = rows.filter(identity_status=PENDING)
+    else:
+        # korrigjimi: veq ato qe jane kontrollu ma heret
+        rows = rows.exclude(identity_status=PENDING)
+
+    changed = rows.update(
         identity_status=status,
         identity_reason=reason.strip() if status == REJECTED else "",
         identity_checked_at=timezone.now(),
@@ -122,12 +130,16 @@ def verify_property(building_id, group, status, reason, me):
     return ""
 
 
-def _identity_items(query, me):
-    people = _citizens().filter(identity_status=PENDING, identity_documents__isnull=False).exclude(id=me.id)
+def _identity_items(query, me, checked=False):
+    people = _citizens().filter(identity_documents__isnull=False).exclude(id=me.id)
+    if checked:
+        people = people.exclude(identity_status=PENDING)
+    else:
+        people = people.filter(identity_status=PENDING)
     if query:
         people = people.filter(
             Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(email__icontains=query))
-    people = people.annotate(uploaded=Max("identity_documents__uploaded_at"))
+    people = people.annotate(uploaded=Max("identity_documents__uploaded_at")).select_related("identity_checked_by")
     return [{
         "key": f"{IDENTITY}-{person.id}",
         "kind": IDENTITY,
@@ -135,6 +147,10 @@ def _identity_items(query, me):
         "title": person.get_full_name() or person.email,
         "subtitle": "Passport" if person.citizenship_type == User.FOREIGN else "ID card",
         "uploaded": person.uploaded,
+        "status": person.identity_status,
+        "reason": person.identity_reason,
+        "checked_at": person.identity_checked_at,
+        "checked_by": person.identity_checked_by,
         "person": person,
     } for person in people]
 
@@ -155,6 +171,7 @@ def _property_items(group, query, me):
         "title": building.reference_number,
         "subtitle": building.address or building.municipality,
         "uploaded": building.uploaded,
+        "status": PENDING,
         "building": building,
     } for building in buildings]
 
@@ -170,6 +187,15 @@ def pending_items(me, kind="", query=""):
         if kind in ("", group):
             items += _property_items(group, query, me)
     items.sort(key=lambda item: item["uploaded"])
+    for item in items:
+        item["kind_label"] = KIND_LABELS[item["kind"]]
+    return items
+
+
+def checked_items(me, query=""):
+    # per supervizorin: ID-te qe jane kontrollu, ma i riu vendim i pari
+    items = _identity_items(query.strip(), me, checked=True)
+    items.sort(key=lambda item: item["checked_at"] or item["uploaded"], reverse=True)
     for item in items:
         item["kind_label"] = KIND_LABELS[item["kind"]]
     return items

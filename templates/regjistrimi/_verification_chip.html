@@ -1,0 +1,8 @@
+{# statusi i nje artikulli: pending / verified / rejected #}
+{% if status == "verified" %}
+    <span class="state-chip state-answered">Verified</span>
+{% elif status == "rejected" %}
+    <span class="state-chip state-escalated">Rejected</span>
+{% else %}
+    <span class="state-chip state-open">Waiting</span>
+{% endif %}
