@@ -17,8 +17,8 @@ from pages.login.models import REJECTED, VERIFIED, User
 from pages.login.roles import ADMIN, CITIZEN, SUPERVISOR, TEAM_ROLES, has_any_role, role_required
 from pages.logic.regjistrimi.building_service import find_or_start_building
 from pages.logic.regjistrimi.document_service import (
-    documents_by_kind, documents_complete, identity_details, pending_identities, save_property_documents,
-    verify_identity,
+    IDENTITY, KINDS, KIND_LABELS, documents_by_kind, documents_complete, item_details, pending_items,
+    save_property_documents, verify_identity, verify_property,
 )
 
 from .forms import (
@@ -299,24 +299,31 @@ def document_file(request, document_id):
     return FileResponse(document.file.open("rb"), filename=document.original_name)
 
 
-# ---------------- faqja Verification: kontrolli i ID-se ----------------
+# ---------------- faqja Verification: kontrolli i ID-se dhe i dokumenteve te prones ----------------
+
+TYPE_CHOICES = [("", "All")] + [(kind, KIND_LABELS[kind]) for kind in KINDS]
+
 
 @role_required(ADMIN, SUPERVISOR)
 def verification(request):
+    kind = request.GET.get("type", "")
+    if kind not in dict(TYPE_CHOICES):
+        kind = ""
     query = request.GET.get("q", "").strip()
-    people = pending_identities(query)
-    page_obj = Paginator(people, 25).get_page(request.GET.get("page"))
 
-    # personi i hapur djathtas: ai i klikum, ose i pari ne liste
-    # (veq prej listes, qe mos me hap me URL dikend qe s'osht ne pritje)
-    selected = None
+    items = pending_items(request.user, kind, query)
+    page_obj = Paginator(items, 25).get_page(request.GET.get("page"))
+
+    # artikulli i hapur djathtas: ai i klikum, ose i pari ne liste
+    # (veq prej listes, qe mos me hap me URL dicka qe s'osht ne pritje)
     sel = request.GET.get("sel", "")
-    if sel.isdigit():
-        selected = people.filter(id=sel).first()
+    selected = next((item for item in items if item["key"] == sel), None)
     if selected is None and page_obj.object_list:
         selected = page_obj.object_list[0]
 
-    files, rows = identity_details(selected) if selected else ([], [])
+    files, rows = item_details(selected) if selected else ([], [])
+
+    filters_on = [KIND_LABELS[kind]] if kind else []
 
     # mbas veprimit kthehemi ne te njejten pamje
     back = request.GET.copy()
@@ -327,16 +334,18 @@ def verification(request):
         "selected": selected,
         "files": files,
         "rows": rows,
+        "kind": kind,
         "query": query,
+        "type_choices": TYPE_CHOICES,
+        "filters_on": filters_on,
         "back": back.urlencode(),
-        "waiting_count": people.count() if not query else None,
+        "waiting_count": len(items) if not kind and not query else None,
     })
 
 
 @role_required(ADMIN, SUPERVISOR)
 @require_POST
-def verification_action(request, person_id):
-    person = get_object_or_404(User, id=person_id)
+def verification_action(request, kind, item_id):
     action = request.POST.get("action", "")
     if action == "approve":
         status = VERIFIED
@@ -344,16 +353,23 @@ def verification_action(request, person_id):
         status = REJECTED
     else:
         raise Http404
+    reason = request.POST.get("reason", "")
 
-    error = verify_identity(person, request.user, status, request.POST.get("reason", ""))
+    if kind == IDENTITY:
+        person = get_object_or_404(User, id=item_id)
+        error = verify_identity(person, request.user, status, reason)
+    elif kind in KINDS:
+        error = verify_property(item_id, kind, status, reason, request.user)
+    else:
+        raise Http404
 
     back = request.POST.get("back", "")
     url = reverse("regjistrimi_verification") + ("?" + back if back else "")
     if error:
         messages.error(request, error)
-        # me gabim mbetet i hapur i njejti person
-        return redirect(url + ("&" if back else "?") + f"sel={person.id}")
-    messages.success(request, "ID approved." if status == VERIFIED else "ID rejected.")
+        # me gabim mbetet i hapur i njejti artikull
+        return redirect(url + ("&" if back else "?") + f"sel={kind}-{item_id}")
+    messages.success(request, f"{KIND_LABELS[kind]} {'approved' if status == VERIFIED else 'rejected'}.")
     return redirect(url)
 
 

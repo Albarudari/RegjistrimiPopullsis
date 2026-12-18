@@ -2,7 +2,7 @@ from django.db import transaction
 from django.db.models import Max, Q
 from django.utils import timezone
 
-from pages.db.regjistrimi.models import PropertyDocument
+from pages.db.regjistrimi.models import Building, Household, PropertyDocument
 from pages.login.models import PENDING, REJECTED, VERIFIED, IdentityDocument, User
 from pages.login.roles import CITIZEN, TEAM_ROLES
 
@@ -50,7 +50,14 @@ def save_property_documents(building, files):
     building.save()
 
 
-# ---------------- verifikimi i ID-se (admini) ----------------
+# ---------------- verifikimi i dokumenteve (admini) ----------------
+
+# llojet qe kontrollohen ne faqen Verification
+IDENTITY = "identity"
+GROUPS = [PropertyDocument.OWNERSHIP, PropertyDocument.RESIDENCE]
+KINDS = [IDENTITY] + GROUPS
+KIND_LABELS = {IDENTITY: "ID", PropertyDocument.OWNERSHIP: "Ownership", PropertyDocument.RESIDENCE: "Residence"}
+
 
 def _citizens():
     # veq qytetaret: stafi e ka edhe grupin CITIZEN, prandaj i heqim admin/supervizor
@@ -61,49 +68,26 @@ def _citizens():
     )
 
 
-def pending_identities(query=""):
-    # qytetaret me foto te ID-se qe s'jane kontrollu, ma i vjetri i pari
-    people = _citizens().filter(identity_status=PENDING, identity_documents__isnull=False)
-    query = query.strip()
-    if query:
-        people = people.filter(
-            Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(email__icontains=query))
-    return people.annotate(uploaded=Max("identity_documents__uploaded_at")).order_by("uploaded")
+def _group_kinds(group):
+    return PropertyDocument.OWNERSHIP_KINDS if group == PropertyDocument.OWNERSHIP else PropertyDocument.RESIDENCE_KINDS
 
 
-def identity_details(person):
-    # fotot (majtas) dhe te dhenat per krahasim (djathtas)
-    order = [kind for kind, _ in IdentityDocument.KINDS]
-    files = sorted(IdentityDocument.objects.filter(user=person), key=lambda doc: order.index(doc.kind))
-
-    if person.citizenship:
-        citizenship = person.citizenship.name
-    elif person.citizenship_type == User.KOSOVO:
-        citizenship = "Kosovo"
-    else:
-        citizenship = ""
-    rows = [
-        ("First name", person.first_name),
-        ("Last name", person.last_name),
-        ("Parent's name", person.parent_name),
-        ("Date of birth", person.date_of_birth.strftime("%d.%m.%Y") if person.date_of_birth else ""),
-        ("Place of birth", person.place_of_birth),
-        ("Gender", person.get_gender_display() if person.gender else ""),
-        ("Personal number", person.personal_id or ""),
-        ("Passport number", person.passport_number or ""),
-        ("Citizenship", citizenship),
-    ]
-    return files, [(label, value) for label, value in rows if value]
+def _check_decision(status, reason):
+    # vendimi duhet me qene verified ose rejected, refuzimi gjithmone me arsye
+    if status not in (VERIFIED, REJECTED):
+        return "Pick approve or reject."
+    if status == REJECTED and not reason.strip():
+        return "Write the reason for the rejection. The citizen will see it."
+    return ""
 
 
 def verify_identity(person, me, status, reason):
     # admini e aprovon ose e refuzon ID-ne; kthen "" ose tekstin e gabimit
     if person.id == me.id:
         return "You can't check your own ID."
-    if status not in (VERIFIED, REJECTED):
-        return "Pick approve or reject."
-    if status == REJECTED and not reason.strip():
-        return "Write the reason for the rejection. The citizen will see it."
+    error = _check_decision(status, reason)
+    if error:
+        return error
 
     # vendimi i pare fiton: nese tjetri e ka kontrollu, update kthen 0
     changed = _citizens().filter(id=person.id, identity_status=PENDING).update(
@@ -116,3 +100,131 @@ def verify_identity(person, me, status, reason):
         return "This item was already checked."
     return ""
 
+
+def verify_property(building_id, group, status, reason, me):
+    # group = ownership ose residence; e njejta logjike si te ID-ja
+    if group not in GROUPS:
+        return "Unknown document group."
+    if Building.objects.filter(id=building_id, user=me).exists():
+        return "You can't check your own documents."
+    error = _check_decision(status, reason)
+    if error:
+        return error
+
+    changed = Building.objects.filter(id=building_id, **{f"{group}_status": PENDING}).update(**{
+        f"{group}_status": status,
+        f"{group}_reason": reason.strip() if status == REJECTED else "",
+        f"{group}_checked_at": timezone.now(),
+        f"{group}_checked_by": me,
+    })
+    if changed != 1:
+        return "This item was already checked."
+    return ""
+
+
+def _identity_items(query, me):
+    people = _citizens().filter(identity_status=PENDING, identity_documents__isnull=False).exclude(id=me.id)
+    if query:
+        people = people.filter(
+            Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(email__icontains=query))
+    people = people.annotate(uploaded=Max("identity_documents__uploaded_at"))
+    return [{
+        "key": f"{IDENTITY}-{person.id}",
+        "kind": IDENTITY,
+        "id": person.id,
+        "title": person.get_full_name() or person.email,
+        "subtitle": "Passport" if person.citizenship_type == User.FOREIGN else "ID card",
+        "uploaded": person.uploaded,
+        "person": person,
+    } for person in people]
+
+
+def _property_items(group, query, me):
+    # veq objektet qe kane te pakten nje dokument te ketij grupi; jo objektet e veta
+    buildings = Building.objects.filter(
+        **{f"{group}_status": PENDING}, documents__kind__in=_group_kinds(group)).exclude(user=me)
+    if query:
+        buildings = buildings.filter(
+            Q(reference_number__icontains=query) | Q(address__icontains=query)
+            | Q(user__first_name__icontains=query) | Q(user__last_name__icontains=query))
+    buildings = buildings.annotate(uploaded=Max("documents__uploaded_at")).select_related("user")
+    return [{
+        "key": f"{group}-{building.id}",
+        "kind": group,
+        "id": building.id,
+        "title": building.reference_number,
+        "subtitle": building.address or building.municipality,
+        "uploaded": building.uploaded,
+        "building": building,
+    } for building in buildings]
+
+
+def pending_items(me, kind="", query=""):
+    # lista e faqes Verification: ID-te dhe dokumentet e prones ne pritje, ma i vjetri i pari
+    # kind = "" (krejt), identity, ownership ose residence
+    query = query.strip()
+    items = []
+    if kind in ("", IDENTITY):
+        items += _identity_items(query, me)
+    for group in GROUPS:
+        if kind in ("", group):
+            items += _property_items(group, query, me)
+    items.sort(key=lambda item: item["uploaded"])
+    for item in items:
+        item["kind_label"] = KIND_LABELS[item["kind"]]
+    return items
+
+
+def item_details(item):
+    # per artikullin e hapur: dokumentet (majtas) dhe te dhenat per krahasim (djathtas)
+    if item["kind"] == IDENTITY:
+        person = item["person"]
+        order = [kind for kind, _ in IdentityDocument.KINDS]
+        files = [
+            {"url_name": "identity_file", "id": doc.id, "kind": doc.kind, "label": doc.get_kind_display(),
+             "pdf": doc.file.name.lower().endswith(".pdf")}
+            for doc in IdentityDocument.objects.filter(user=person)
+        ]
+        files.sort(key=lambda f: order.index(f["kind"]))
+
+        if person.citizenship:
+            citizenship = person.citizenship.name
+        elif person.citizenship_type == User.KOSOVO:
+            citizenship = "Kosovo"
+        else:
+            citizenship = ""
+        rows = [
+            ("First name", person.first_name),
+            ("Last name", person.last_name),
+            ("Parent's name", person.parent_name),
+            ("Date of birth", person.date_of_birth.strftime("%d.%m.%Y") if person.date_of_birth else ""),
+            ("Place of birth", person.place_of_birth),
+            ("Gender", person.get_gender_display() if person.gender else ""),
+            ("Personal number", person.personal_id or ""),
+            ("Passport number", person.passport_number or ""),
+            ("Citizenship", citizenship),
+        ]
+    else:
+        building = item["building"]
+        kinds = _group_kinds(item["kind"])
+        files = [
+            {"url_name": "regjistrimi_document_file", "id": doc.id, "kind": doc.kind, "label": doc.get_kind_display(),
+             "pdf": doc.original_name.lower().endswith(".pdf")}
+            for doc in building.documents.filter(kind__in=kinds)
+        ]
+        files.sort(key=lambda f: kinds.index(f["kind"]))
+
+        # emri i pronarit nga hapi i ekonomise familjare (nese osht plotesu)
+        household = Household.objects.filter(dwelling__building=building).first()
+        owner = f"{household.owner_first_name} {household.owner_last_name}".strip() if household else ""
+        rows = [
+            ("Account holder", building.user.get_full_name()),
+            ("Owner (household step)", owner),
+            ("Reference number", building.reference_number),
+            ("Address", building.address),
+            ("Municipality", building.municipality),
+            ("Settlement", building.settlement),
+            ("Street", building.street),
+            ("House number", building.house_number),
+        ]
+    return files, [(label, value) for label, value in rows if value]
