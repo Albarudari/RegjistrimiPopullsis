@@ -2,7 +2,8 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from pages.db.regjistrimi.models import (
+# modelet merren permes shtreses se logjikes (prezantimi s'e prek db direkt)
+from pages.logic.regjistrimi.step_service import (
     MUNICIPALITIES, Agriculture, Building, Dwelling, Household, Member, PersonDetails, TemporaryResident,
     MemberAbroad, WarDamage, WarVictim,
 )
@@ -806,8 +807,7 @@ class ReviewForm(forms.Form):
     )
 
     # ---------------------------------------------------------------
-# hapi Documents: dokumentet e pronesise dhe te vendbanimit
-from pages.db.regjistrimi.models import PropertyDocument
+from pages.logic.regjistrimi.step_service import PropertyDocument
 from pages.login.forms import document_field
 
 

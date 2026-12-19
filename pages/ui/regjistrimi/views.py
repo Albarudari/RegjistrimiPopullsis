@@ -2,22 +2,22 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db import transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.views.decorators.http import require_POST
-from pages.shared.contracts import administrimi_service
 
-from pages.db.regjistrimi.models import (
-    Agriculture, Building, Dwelling, Household, Member, PersonDetails, PropertyDocument, WarDamage,
-)
 from pages.login.models import REJECTED, VERIFIED, User
 from pages.login.roles import ADMIN, CITIZEN, SUPERVISOR, TEAM_ROLES, has_any_role, has_role, role_required
 from pages.logic.regjistrimi.building_service import find_or_start_building
+from pages.logic.regjistrimi.step_service import (
+    first_member_to_fill, get_agriculture, get_building, get_document_for, get_dwelling, get_household,
+    get_member, get_or_new_household, get_or_new_war_damage, get_person_details, get_war_damage, has_members,
+    is_collective, is_submitted, member_tabs, missing_steps, next_unsaved_member, save_abroad, save_agriculture,
+    save_dwelling, save_form, save_household, save_person, save_war, step_status, submit, visible_steps,
+)
 from pages.logic.regjistrimi.document_service import (
-    IDENTITY, KINDS, KIND_LABELS, checked_items, documents_by_kind, documents_complete, item_details, pending_items,
+    IDENTITY, KINDS, KIND_LABELS, checked_items, documents_by_kind, item_details, pending_items,
     save_property_documents, verify_identity, verify_property,
 )
 
@@ -27,78 +27,50 @@ from .forms import (
 )
 
 
-# hapat e formularit (per listen majtas), si ne demo
-STEPS = [
-    ("The building", "Type, year, materials"),
-    ("Your dwelling", "Rooms, water, heating"),
-    ("Documents", "Your details"),
-    ("Your household", "Members, visitors, amenities"),
-    ("Agriculture", "Land, livestock"),
-    ("About each person", "Questions for each member"),
-    ("Members abroad", "Living outside Kosovo"),
-    ("War damage 1998/1999", "Losses and damage"),
-    ("Review", "Check and submit"),
-]
+# titujt e hapave (per listen majtas), si ne demo
+STEP_LABELS = {
+    "building": ("The building", "Type, year, materials"),
+    "dwelling": ("Your dwelling", "Rooms, water, heating"),
+    "documents": ("Documents", "Your details"),
+    "household": ("Your household", "Members, visitors, amenities"),
+    "agriculture": ("Agriculture", "Land, livestock"),
+    "people": ("About each person", "Questions for each member"),
+    "abroad": ("Members abroad", "Living outside Kosovo"),
+    "war": ("War damage 1998/1999", "Losses and damage"),
+    "review": ("Review", "Check and submit"),
+    # per banim kolektiv (dorm, spital psikiatrik, jetimore, burg...)
+    "residents": ("Residents", "People living in the institution"),
+}
 
-# per banim kolektiv (dorm, spital psikiatrik, jetimore, burg...) jane veq 4 hapa
-COLLECTIVE_STEPS = [
-    ("The building", "Type, year, materials"),
-    ("Residents", "People living in the institution"),
-    ("About each person", "Questions for each member"),
-    ("Review", "Check and submit"),
-]
+# faqja e secilit hap dhe kur hapet (sipas step_status)
+STEP_URLS = {
+    "building": ("regjistrimi_building", None),
+    "dwelling": ("regjistrimi_dwelling", "dwelling"),
+    "documents": ("regjistrimi_documents", "documents"),
+    "household": ("regjistrimi_household", "household"),
+    "agriculture": ("regjistrimi_agriculture", "rest"),
+    "people": ("regjistrimi_people", "rest"),
+    "abroad": ("regjistrimi_abroad", "rest"),
+    "war": ("regjistrimi_war", "rest"),
+    "review": ("regjistrimi_review", "review"),
+}
 
 
 def side_steps(building):
     # lista majtas: cilat hapa jane kry dhe ku munet me u klikue
-    step1_done = bool(building.place_kind)
-    private = building.place_kind != Building.COLLECTIVE
-    dwelling = Dwelling.objects.filter(building=building).first()
-    step2_done = private and dwelling is not None
-    docs_done = step2_done and documents_complete(building)
-
-    # hapi 3 hapet veq kur banesa ka banore te zakonshem
-    step3_open = step2_done and not dwelling.ends_interview
-    household = Household.objects.filter(dwelling=dwelling).first() if step3_open else None
-    step3_done = household is not None
-
-    # hapat 4-7 hapen pasi te ruhet hapi 3
-    step4_done = step3_done and Agriculture.objects.filter(household=household).exists()
-    step5_done = False
-    if step3_done:
-        member_count = household.members.count()
-        saved_count = PersonDetails.objects.filter(member__household=household).count()
-        step5_done = member_count > 0 and saved_count == member_count
-    step6_done = step3_done and bool(household.has_members_abroad)
-    step7_done = step3_done and WarDamage.objects.filter(household=household).exists()
-
-    # per secilin hap (sipas titullit): linku dhe a osht kry
+    # (rregullat jane ne step_service, ketu veq titujt dhe linqet)
+    status = step_status(building)
     ref = building.reference_number
-    info = {
-        "The building": (reverse("regjistrimi_building", args=[ref]), step1_done),
-        "Your dwelling": (reverse("regjistrimi_dwelling", args=[ref]) if step1_done and private else None, step2_done),
-        "Documents": (reverse("regjistrimi_documents", args=[ref]) if step2_done else None, docs_done),
-        "Your household": (reverse("regjistrimi_household", args=[ref]) if step3_open else None, step3_done),
-        "Agriculture": (reverse("regjistrimi_agriculture", args=[ref]) if step3_done else None, step4_done),
-        "About each person": (reverse("regjistrimi_people", args=[ref]) if step3_done else None, step5_done),
-        "Members abroad": (reverse("regjistrimi_abroad", args=[ref]) if step3_done else None, step6_done),
-        "War damage 1998/1999": (reverse("regjistrimi_war", args=[ref]) if step3_done else None, step7_done),
-        "Review": (reverse("regjistrimi_review", args=[ref]) if step1_done else None,
-                   building.status == Building.SUBMITTED),
-    }
-
-    # cilat hapa i shfaqim
-    if not private:
-        step_list = COLLECTIVE_STEPS
-    elif dwelling and dwelling.ends_interview:
-        # banese pa banore (ose i pastrehe): veq ndertesa, banesa, dokumentet dhe kontrolli
-        step_list = [STEPS[0], STEPS[1], STEPS[2], STEPS[-1]]
-    else:
-        step_list = STEPS
 
     steps = []
-    for number, (title, subtitle) in enumerate(step_list, start=1):
-        url, done = info.get(title, (None, False))
+    for number, key in enumerate(visible_steps(status), start=1):
+        title, subtitle = STEP_LABELS[key]
+        url = None
+        if key in STEP_URLS:
+            name, open_key = STEP_URLS[key]
+            if open_key is None or status["open"][open_key]:
+                url = reverse(name, args=[ref])
+        done = status["submitted"] if key == "review" else status["done"][key]
         steps.append({
             "number": number,
             "title": title,
@@ -109,9 +81,17 @@ def side_steps(building):
     return steps
 
 
+def my_building(request, reference):
+    # useri e sheh veq regjistrimin e vet
+    building = get_building(request.user, reference)
+    if building is None:
+        raise Http404
+    return building
+
+
 def is_locked(request, building):
     # regjistrimi i derguar s'munet me u ndryshu
-    if request.method == "POST" and building.status == Building.SUBMITTED:
+    if request.method == "POST" and is_submitted(building):
         messages.info(request, "This registration is already submitted and can't be changed.")
         return True
     return False
@@ -147,8 +127,7 @@ def building_start(request):
 # hapi 1: ndertesa (R1 pyetjet 1-5, C1/C2)
 @role_required(CITIZEN)
 def building(request, reference):
-    # useri e sheh veq regjistrimin e vet
-    building = get_object_or_404(Building, reference_number=reference, user=request.user)
+    building = my_building(request, reference)
 
     if is_locked(request, building):
         return redirect("regjistrimi_review", reference=building.reference_number)
@@ -156,9 +135,9 @@ def building(request, reference):
     if request.method == "POST":
         form = BuildingForm(request.POST, instance=building)
         if form.is_valid():
-            form.save()
+            save_form(form)
             # banimi kolektiv s'ka hapin e baneses; hapi i banoreve vjen me vone
-            if building.place_kind == Building.COLLECTIVE:
+            if is_collective(building):
                 messages.success(request, "Step 1 saved. The residents list comes next.")
                 return redirect("regjistrimi_building", reference=building.reference_number)
             return redirect("regjistrimi_dwelling", reference=building.reference_number)
@@ -176,7 +155,7 @@ def building(request, reference):
 # hapi 2: banesa (R1 pyetjet 6-16)
 @role_required(CITIZEN)
 def dwelling(request, reference):
-    building = get_object_or_404(Building, reference_number=reference, user=request.user)
+    building = my_building(request, reference)
 
     if is_locked(request, building):
         return redirect("regjistrimi_review", reference=building.reference_number)
@@ -187,18 +166,16 @@ def dwelling(request, reference):
         return redirect("regjistrimi_building", reference=building.reference_number)
 
     # banimi kolektiv s'ka pyetje per banesen
-    if building.place_kind == Building.COLLECTIVE:
+    if is_collective(building):
         return redirect("regjistrimi_building", reference=building.reference_number)
 
     # nese e ka plotesu me pare, e hapim me pergjigjet e vjetra
-    dwelling = Dwelling.objects.filter(building=building).first()
+    dwelling = get_dwelling(building)
 
     if request.method == "POST":
         form = DwellingForm(request.POST, instance=dwelling)
         if form.is_valid():
-            dwelling = form.save(commit=False)
-            dwelling.building = building
-            dwelling.save()
+            dwelling = save_dwelling(building, form)
             if dwelling.ends_interview:
                 messages.info(request, "Saved. This dwelling has no usual residents, so the questionnaire ends after this step.")
             return redirect("regjistrimi_documents", reference=building.reference_number)
@@ -241,14 +218,14 @@ def account_details(user):
 # hapi 3: dokumentet (te dhenat nga llogaria + pronesia + vendbanimi)
 @role_required(CITIZEN)
 def documents(request, reference):
-    building = get_object_or_404(Building, reference_number=reference, user=request.user)
+    building = my_building(request, reference)
 
     if is_locked(request, building):
         return redirect("regjistrimi_review", reference=building.reference_number)
 
     # pa hapin 2 s'ka hap 3
-    dwelling = Dwelling.objects.filter(building=building).first()
-    if building.place_kind == Building.COLLECTIVE or dwelling is None:
+    dwelling = get_dwelling(building)
+    if is_collective(building) or dwelling is None:
         messages.info(request, "Please finish the dwelling questions first.")
         return redirect("regjistrimi_building", reference=building.reference_number)
 
@@ -292,9 +269,8 @@ def documents(request, reference):
 # hap nje dokument te prones: veq pronari ose stafi (admin, supervizor)
 @login_required
 def document_file(request, document_id):
-    document = get_object_or_404(PropertyDocument, id=document_id)
-    is_owner = document.building.user_id == request.user.id
-    if not is_owner and not has_any_role(request.user, TEAM_ROLES):
+    document = get_document_for(request.user, document_id, has_any_role(request.user, TEAM_ROLES))
+    if document is None:
         raise Http404
     return FileResponse(document.file.open("rb"), filename=document.original_name)
 
@@ -405,19 +381,19 @@ def verification_action(request, kind, item_id):
 # hapi 4: ekonomia familjare (R2: Lista 1, Lista 2, pronesia, pajisjet)
 @role_required(CITIZEN)
 def household(request, reference):
-    building = get_object_or_404(Building, reference_number=reference, user=request.user)
+    building = my_building(request, reference)
 
     if is_locked(request, building):
         return redirect("regjistrimi_review", reference=building.reference_number)
-    dwelling = Dwelling.objects.filter(building=building).first()
+    dwelling = get_dwelling(building)
 
     # pa hapin 2, ose banese pa banore: s'ka hap 3
-    if dwelling is None or dwelling.ends_interview or building.place_kind == Building.COLLECTIVE:
+    if dwelling is None or dwelling.ends_interview or is_collective(building):
         messages.info(request, "Please finish the dwelling questions first.")
         return redirect("regjistrimi_dwelling", reference=building.reference_number)
 
     # nese e ka plotesu me pare, e hapim me pergjigjet e vjetra
-    household = Household.objects.filter(dwelling=dwelling).first() or Household(dwelling=dwelling)
+    household = get_or_new_household(dwelling)
 
     if request.method == "POST":
         form = HouseholdForm(request.POST, instance=household)
@@ -429,15 +405,7 @@ def household(request, reference):
         visitors_ok = visitors.is_valid() if has_visitors else True
 
         if form.is_valid() and members.is_valid() and visitors_ok:
-            with transaction.atomic():
-                household = form.save()
-                members.instance = household
-                members.save()
-                if has_visitors:
-                    visitors.instance = household
-                    visitors.save()
-                else:
-                    household.visitors.all().delete()
+            save_household(form, members, visitors, has_visitors)
             return redirect("regjistrimi_agriculture", reference=building.reference_number)
     else:
         form = HouseholdForm(instance=household)
@@ -471,10 +439,8 @@ def household(request, reference):
 
 def load_household(request, reference):
     # merr regjistrimin e userit dhe ekonomine familjare (ose None nese s'osht ruajt hapi 3)
-    building = get_object_or_404(Building, reference_number=reference, user=request.user)
-    dwelling = Dwelling.objects.filter(building=building).first()
-    household = Household.objects.filter(dwelling=dwelling).first() if dwelling else None
-    return building, household
+    building = my_building(request, reference)
+    return building, get_household(building)
 
 
 # hapi 5: bujqesia (R2 3-7)
@@ -488,14 +454,12 @@ def agriculture(request, reference):
         messages.info(request, "Please finish the household questions first.")
         return redirect("regjistrimi_household", reference=building.reference_number)
 
-    agri = Agriculture.objects.filter(household=household).first()
+    agri = get_agriculture(household)
 
     if request.method == "POST":
         form = AgricultureForm(request.POST, instance=agri)
         if form.is_valid():
-            agri = form.save(commit=False)
-            agri.household = household
-            agri.save()
+            save_agriculture(household, form)
             return redirect("regjistrimi_people", reference=building.reference_number)
     else:
         form = AgricultureForm(instance=agri)
@@ -532,11 +496,11 @@ def agriculture(request, reference):
 @role_required(CITIZEN)
 def people(request, reference):
     building, household = load_household(request, reference)
-    if household is None or not household.members.exists():
+    if not has_members(household):
         messages.info(request, "Please finish the household questions first.")
         return redirect("regjistrimi_household", reference=building.reference_number)
 
-    member = household.members.filter(details__isnull=True).first() or household.members.first()
+    member = first_member_to_fill(household)
     return redirect("regjistrimi_person", reference=building.reference_number, member_id=member.id)
 
 
@@ -552,18 +516,18 @@ def person(request, reference, member_id):
         return redirect("regjistrimi_household", reference=building.reference_number)
 
     # veq anetaret e kesaj ekonomie familjare
-    member = get_object_or_404(Member, id=member_id, household=household)
-    details = PersonDetails.objects.filter(member=member).first()
+    member = get_member(household, member_id)
+    if member is None:
+        raise Http404
+    details = get_person_details(member)
 
     if request.method == "POST":
         form = PersonForm(request.POST, instance=details, member=member)
         if form.is_valid():
-            details = form.save(commit=False)
-            details.member = member
-            details.save()
+            save_person(member, form)
 
             # vazhdo te personi tjeter qe s'osht plotesu
-            next_member = household.members.filter(details__isnull=True).first()
+            next_member = next_unsaved_member(household)
             if next_member:
                 messages.success(request, f"Saved. Next: {next_member.first_name} {next_member.last_name}.")
                 return redirect("regjistrimi_person", reference=building.reference_number, member_id=next_member.id)
@@ -573,8 +537,7 @@ def person(request, reference, member_id):
         form = PersonForm(instance=details, member=member)
 
     # skedat lart: kush osht ruajt
-    saved_ids = set(PersonDetails.objects.filter(member__household=household).values_list("member_id", flat=True))
-    tabs = [{"member": m, "saved": m.id in saved_ids} for m in household.members.all()]
+    tabs = member_tabs(household)
 
     age = member.age if member.age is not None else 0
     difficulties = [form[name] for name in PersonForm.DIFFICULTIES]
@@ -604,7 +567,7 @@ def war(request, reference):
         messages.info(request, "Please finish the household questions first.")
         return redirect("regjistrimi_household", reference=building.reference_number)
 
-    damage = WarDamage.objects.filter(household=household).first() or WarDamage(household=household)
+    damage = get_or_new_war_damage(household)
 
     if request.method == "POST":
         form = WarDamageForm(request.POST, instance=damage)
@@ -615,13 +578,7 @@ def war(request, reference):
         victims_ok = victims.is_valid() if has_losses else True
 
         if form.is_valid() and victims_ok:
-            with transaction.atomic():
-                damage = form.save()
-                if has_losses:
-                    victims.instance = damage
-                    victims.save()
-                else:
-                    damage.victims.all().delete()
+            save_war(form, victims, has_losses)
             return redirect("regjistrimi_review", reference=building.reference_number)
     else:
         form = WarDamageForm(instance=damage)
@@ -657,12 +614,7 @@ def abroad(request, reference):
         people_ok = people_abroad.is_valid() if has_abroad else True
 
         if form.is_valid() and people_ok:
-            with transaction.atomic():
-                form.save()
-                if has_abroad:
-                    people_abroad.save()
-                else:
-                    household.members_abroad.all().delete()
+            save_abroad(household, form, people_abroad, has_abroad)
             return redirect("regjistrimi_war", reference=building.reference_number)
     else:
         form = AbroadForm(instance=household)
@@ -680,40 +632,34 @@ def abroad(request, reference):
 # hapi i fundit: kontrolli dhe dergimi
 @role_required(CITIZEN)
 def review(request, reference):
-    building = get_object_or_404(Building, reference_number=reference, user=request.user)
+    building = my_building(request, reference)
     steps = side_steps(building)
 
     # hapat qe s'jane kry ende (pa vete "Review")
     missing = [step for step in steps if step["title"] != "Review" and not step["done"]]
 
-    dwelling = Dwelling.objects.filter(building=building).first()
-    household = Household.objects.filter(dwelling=dwelling).first() if dwelling else None
-    agriculture = Agriculture.objects.filter(household=household).first() if household else None
-    war_damage = WarDamage.objects.filter(household=household).first() if household else None
+    dwelling = get_dwelling(building)
+    household = get_household(building)
+    agriculture = get_agriculture(household)
+    war_damage = get_war_damage(household)
 
-    if request.method == "POST" and building.status != Building.SUBMITTED:
+    if request.method == "POST" and not is_submitted(building):
         form = ReviewForm(request.POST)
-        if missing:
+        if missing_steps(building):
             messages.error(request, "Some steps aren't finished yet.")
         elif form.is_valid():
-            # census-i duhet me qene i hapur (e kontrollon Administrimi)
-            if not administrimi_service().is_period_open():
-                messages.error(request, "The census period is closed. Your form was not submitted.")
-                return redirect("regjistrimi_review", reference=building.reference_number)
-            building.status = Building.SUBMITTED
-            building.submitted_at = timezone.now()
-            building.save(update_fields=["status", "submitted_at"])
-            # ketu me vone: njoftimi per adminin (Observer, SubmissionEvent)
-            messages.success(request, "Census form submitted.")
+            # kontrolli i periudhes dhe ruajtja behen ne logjike
+            error = submit(building)
+            if error:
+                messages.error(request, error)
+            else:
+                messages.success(request, "Census form submitted.")
             return redirect("regjistrimi_review", reference=building.reference_number)
     else:
         form = ReviewForm()
 
     # personat: kush i ka plotesu pyetjet personale
-    members = []
-    if household:
-        saved_ids = set(PersonDetails.objects.filter(member__household=household).values_list("member_id", flat=True))
-        members = [{"member": m, "saved": m.id in saved_ids} for m in household.members.all()]
+    members = member_tabs(household)
 
     return render(request, "regjistrimi/review.html", {
         "form": form,
